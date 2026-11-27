@@ -1,0 +1,152 @@
+resolution settings for canvas mobile
+Main menu
+
+Quit button
+
+settings ?
+Score system
+projectiles types -> FX
+
+tower materials (Wood, steel, glass)
+
+multiple levels ? (generate a scene or just respawn elements)
+
+Button type levels, reach a button to open something
+
+limited number of shots, not limited by time
+SFX
+
+Material	                Property	            Comments
+Steel Alloy	                Resistant	            Conduct electricity ? (for electric shots)
+Glass	                    Fragile	                Breaks into pieces
+Cristal énergétique	        Very Fragile	        Important material to scavenge
+Concrete	                Very Resistant	        Blast Resistant
+Metal	                    Medium Resistance	    Basic Material
+Réacteur	                Fragile	                Explodes when destroyed
+
+
+Bullets
+
+Steel ball -> simple projectile that destroys objects on hit
+Plasma shot -> explodes on impact to damage a large zone
+Corrosive shot -> Very effective against strong metal (Steel balls doesn't do much damage)
+AP Shot -> Mostly used against concrete
+
+Electric ? (maybe for activating systems)
+
+
+Think about advanced systems like shields, magnets, etc...
+
+Temporary upgrades for each levels
+A session may consists of multiple structures to scavenge 
+
+
+
+3.1. Objectifs d'une structure
+Chaque structure possède un objectif principal.
+Objectif	Condition
+Démolition	Détruire suffisamment de la structure
+Extraction	Récupérer une quantité minimale de ressources
+Neutralisation	Détruire ou désactiver un composant précis
+Démantèlement	Détruire tous les éléments essentiels
+
+Le joueur peut obtenir différents résultats :
+- Échec : objectif principal non atteint.
+- Réussite : objectif principal atteint.
+- Maîtrise : objectif principal atteint avec un excellent rendement.
+
+3.2. Conditions d'échec
+Je propose trois conditions :
+1. Épuisement des munitions : le joueur ne dispose plus de tirs et n'a pas atteint l'objectif.
+2. Objectif non atteint : certaines structures spéciales imposent une condition particulière.
+3. Limite de temps : réservée à certains défis spécifiques, et non imposée à toutes les structures.
+La limite de temps doit rester une mécanique occasionnelle. 
+Le plaisir de ce jeu repose notamment sur la possibilité d'observer les conséquences d'un tir.
+
+Gameplay indispensable
+Système	Version initiale
+Canon	Un canon fixe
+Visée	Angle + puissance
+Projectile	Cinétique uniquement
+Munitions	Stock limité
+Physique	Rigidbody2D et collisions
+Destruction	Blocs destructibles
+Matériaux	Bois composite, métal, verre
+Structure	Assemblages prédéfinis
+Objectif	Atteindre un seuil de destruction
+Récompenses	Ferraille selon les performances
+
+
+Catégorie	Résolution de travail
+Petits projectiles	16×16
+Projectiles énergétiques	32×32
+Canons	64×64
+Petits débris	16×16 ou 32×32
+Débris moyens	64×64
+Grandes pièces structurelles	128×128 ou plus
+
+
+
+
+Phase 2 – Génération procédurale des épaves
+PRIORITÉ 2
+C'est probablement l'un des systèmes les plus importants et les plus complexes du projet.
+
+Tu souhaites construire des prefabs assemblables pour générer des épaves cohérentes en respectant des règles de génération.
+
+Je te conseille de développer ce système avant les menus de sélection de niveaux.
+Travail à réaliser
+Système	Priorité
+Définition des modules d'épaves	Primordial
+Points d'assemblage et connecteurs	Primordial
+Règles de compatibilité entre modules	Primordial
+Générateur procédural	Primordial
+Gestion des probabilités de génération	Important
+Catégories et rareté des épaves	Important
+Variantes visuelles des modules	Optionnel
+Génération de dégâts préexistants	Optionnel
+
+Mes suggestions
+1. Créer des catégories de modules
+
+Je partirais sur une classification de ce type :
+- Structure : murs, sols, plafonds, renforts.
+- Habitation : cabines, quartiers, laboratoires.
+- Technique : moteurs, réacteurs, générateurs.
+- Défense : tourelles, blindages, boucliers.
+- Stockage : containers, réserves, entrepôts.
+2. Introduire une notion de cohérence architecturale
+Primordial
+Un générateur ne doit pas simplement assembler des morceaux compatibles physiquement.
+
+Il doit également respecter une logique architecturale.
+
+Par exemple :
+- Une salle doit posséder des accès cohérents.
+- Un moteur doit être relié à une structure.
+- Un couloir doit permettre de connecter plusieurs pièces.
+- Une salle technique peut avoir des probabilités de génération différentes selon le type de vaisseau.
+3. Prévoir des profils de génération
+Important
+Je recommande de définir des ScriptableObjects représentant des profils de génération.
+
+Un profil pourrait définir :
+- Les modules autorisés.
+- Les probabilités d'apparition.
+- Les dimensions minimales et maximales.
+- Le nombre de salles.
+- Les règles de connexion.
+- Le niveau de difficulté.
+Cela permettra de créer différents types d'épaves sans modifier le code du générateur.
+
+4. Prévoir une validation de génération
+Primordial
+Le générateur doit pouvoir vérifier qu'une épave générée est valide.
+
+Il faut notamment éviter :
+- Les modules isolés.
+- Les connexions impossibles.
+- Les superpositions.
+- Les structures incomplètes.
+- Les générations qui tournent indéfiniment en essayant de trouver une connexion.
+Un système de tentatives limitées avec possibilité de retour arrière ou de nouvelle génération sera beaucoup plus robuste.

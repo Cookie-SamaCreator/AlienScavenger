@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f85b93d4cda46b1a3e109765a88cd20, type: 3}
+  m_Name: PlasmaShot
+  m_EditorClassIdentifier: Assembly-CSharp::ShopOffer
+  shopCategory: 1
+  price: 35
+  amount: 1
+  offerName: Plasma Shot x1
+  offerDescription: The Plasma shot explodes on contact.
+  offerIcon: {fileID: 21300000, guid: 7f845bd79ffa2214890062d3d6b630fd, type: 3}
+  projectileData: {fileID: 11400000, guid: 5580a4a8bd02a6e4aa7babaa1fc5d27d, type: 2}
+  resourceData: {fileID: 0}

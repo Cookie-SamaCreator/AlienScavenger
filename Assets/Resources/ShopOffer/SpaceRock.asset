@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f85b93d4cda46b1a3e109765a88cd20, type: 3}
+  m_Name: SpaceRock
+  m_EditorClassIdentifier: Assembly-CSharp::ShopOffer
+  shopCategory: 3
+  price: 200
+  amount: 200
+  offerName: Space Rock x200
+  offerDescription: Space rock is useful to create great infrastrucures
+  offerIcon: {fileID: 21300000, guid: 5314e97879d0bf942950e0785b05e9aa, type: 3}
+  projectileData: {fileID: 0}
+  resourceData: {fileID: 11400000, guid: 8558eb128f54c8744af7163ec2670543, type: 2}
