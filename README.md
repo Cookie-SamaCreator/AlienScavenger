@@ -15,7 +15,7 @@ Les dépendances Unity sont déclarées dans `Packages/manifest.json` et verroui
 ## Cloner le projet
 
 ```powershell
-git clone https://github.com/Cookie-SamaCreator/SpaceScavenger.git
+git clone https://github.com/Cookie-SamaCreator/AlienScavenger.git
 ```
 
 Le dépôt doit contenir le projet publié pour que le clonage fournisse les fichiers Unity.
