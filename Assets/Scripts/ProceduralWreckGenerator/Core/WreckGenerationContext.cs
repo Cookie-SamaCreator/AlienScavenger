@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 
 /// <summary>
 /// Holds the configuration, mutable grid, and deterministic random streams for one generation run.
@@ -13,6 +14,8 @@ public sealed class WreckGenerationContext
         (GenerationRandomStream[])Enum.GetValues(typeof(GenerationRandomStream));
 
     private readonly Dictionary<GenerationRandomStream, IRandomProvider> _randomStreams;
+    private readonly List<GeneratedObject> _generatedObjects;
+    private readonly ReadOnlyCollection<GeneratedObject> _readOnlyGeneratedObjects;
 
     #endregion
 
@@ -25,6 +28,19 @@ public sealed class WreckGenerationContext
     public WreckGrid Grid { get; }
 
     public int Seed => Config.Seed;
+
+    /// <summary>Environment data maintained separately from <see cref="Grid"/>.</summary>
+    public WreckEnvironmentData Environment { get; }
+
+    /// <summary>Objects that have passed placement and currently belong to this generation.</summary>
+    public IReadOnlyList<GeneratedObject> GeneratedObjects => _readOnlyGeneratedObjects;
+
+    public bool EnvironmentPrepared { get; private set; }
+    public bool StructureGenerated { get; private set; }
+    public bool CivilizationApplied { get; private set; }
+    public bool ObjectsPlaced { get; private set; }
+    public bool DamageApplied { get; private set; }
+    public bool EnvironmentFinalized { get; private set; }
 
     #endregion
 
@@ -44,6 +60,9 @@ public sealed class WreckGenerationContext
     {
         Config = config ?? throw new ArgumentNullException(nameof(config));
         Grid = new WreckGrid(Config.GridSize, maxCellCount);
+        Environment = new WreckEnvironmentData();
+        _generatedObjects = new List<GeneratedObject>();
+        _readOnlyGeneratedObjects = _generatedObjects.AsReadOnly();
 
         _randomStreams =
             new Dictionary<GenerationRandomStream, IRandomProvider>(RandomStreams.Length);
@@ -73,6 +92,47 @@ public sealed class WreckGenerationContext
 
     #endregion
 
+    #region Phase state
+
+    public void MarkEnvironmentPrepared() { EnvironmentPrepared = true; }
+    public void MarkStructureGenerated() { StructureGenerated = true; }
+    public void MarkCivilizationApplied() { CivilizationApplied = true; }
+    public void MarkObjectsPlaced() { ObjectsPlaced = true; }
+    public void MarkDamageApplied() { DamageApplied = true; }
+    public void MarkEnvironmentFinalized() { EnvironmentFinalized = true; }
+
+    #endregion
+
+    #region Generated objects
+
+    /// <summary>Adds a successfully placed object and rejects duplicate instance IDs or invalid grid footprints.</summary>
+    public bool TryAddGeneratedObject(GeneratedObject generatedObject)
+    {
+        if (generatedObject == null)
+            throw new ArgumentNullException(nameof(generatedObject));
+
+        for (int i = 0; i < _generatedObjects.Count; i++)
+        {
+            if (StringComparer.Ordinal.Equals(
+                    _generatedObjects[i].InstanceId,
+                    generatedObject.InstanceId))
+            {
+                return false;
+            }
+        }
+
+        if (generatedObject.OccupiesGrid &&
+            (!Grid.ContainsArea(generatedObject.Position, generatedObject.RotatedFootprint)))
+        {
+            return false;
+        }
+
+        _generatedObjects.Add(generatedObject);
+        return true;
+    }
+
+    #endregion
+
     #region Random streams
 
     /// <summary>
@@ -97,7 +157,11 @@ public sealed class WreckGenerationContext
 
     #region Seed derivation
 
-    private static int DeriveSeed(int baseSeed, GenerationRandomStream stream)
+    /// <summary>
+    /// Stable stream seed derivation. Existing stream IDs preserve their derived seeds.
+    /// The order of random calls within a stream determines subsequent values.
+    /// </summary>
+    public static int DeriveSeed(int baseSeed, GenerationRandomStream stream)
     {
         unchecked
         {

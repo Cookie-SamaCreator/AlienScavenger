@@ -45,17 +45,6 @@ public sealed class GridDamageValidationRule
 
         ValidateDamageConfiguration(context.Config, issues);
 
-        if (destroyedCells > occupiedCells)
-        {
-            AddIssue(
-                issues,
-                WreckValidationSeverity.Error,
-                "DAMAGE_001",
-                "The number of destroyed cells exceeds the number of occupied cells.");
-
-            return;
-        }
-
         ValidateDamageStatistics(
             context.Config,
             occupiedCells,

@@ -46,18 +46,18 @@ public sealed class GenerationRandom : IRandomProvider
                 "Max must be greater than min.");
         }
 
-        uint range = (uint)((long)maxExclusive - minInclusive);
-
-        // Reject the incomplete modulo bucket so every result is equally likely.
-        uint threshold = unchecked(0u - range) % range;
-        uint value;
+        ulong range = (ulong)((long)maxExclusive - (long)minInclusive);
+        const ulong uintSpace = (ulong)uint.MaxValue + 1ul;
+        ulong threshold = uintSpace % range;
+        ulong value;
         do
         {
             value = NextUInt();
         }
         while (value < threshold);
 
-        return (int)(minInclusive + value % range);
+        long result = (long)minInclusive + (long)(value % range);
+        return checked((int)result);
     }
 
     /// <summary>Generates an integer in the half-open range [0, maxExclusive).</summary>

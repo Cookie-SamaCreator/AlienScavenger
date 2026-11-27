@@ -5,6 +5,7 @@
 /// </summary>
 public interface IEnvironmentGenerator
 {
+    void Prepare(WreckGenerationContext context);
     /// <summary>
     /// Generates environmental data using the generation context.
     /// </summary>
@@ -18,4 +19,6 @@ public interface IEnvironmentGenerator
     /// Thrown when environment generation cannot be completed.
     /// </exception>
     void Generate(WreckGenerationContext context);
+
+    void Finalize(WreckGenerationContext context);
 }

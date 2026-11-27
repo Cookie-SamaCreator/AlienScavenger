@@ -18,5 +18,9 @@ public interface IDamageGenerator
     /// <exception cref="System.InvalidOperationException">
     /// Thrown when damage generation cannot be completed.
     /// </exception>
+    /// <summary>
+    /// Generators implementing this interface must use
+    /// <see cref="GenerationRandomStream.Damage"/> exclusively.
+    /// </summary>
     void Generate(WreckGenerationContext context);
 }

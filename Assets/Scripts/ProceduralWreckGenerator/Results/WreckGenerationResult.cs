@@ -24,9 +24,6 @@ public sealed class WreckGenerationResult
 
     public WreckGenerationStatistics Statistics { get; }
 
-    /// <summary>True when this result was constructed from validated data.</summary>
-    public bool IsValid { get; }
-
     #endregion
 
     #region Construction
@@ -54,7 +51,6 @@ public sealed class WreckGenerationResult
         ValidateGeneratedObjects(Grid, objectSnapshot);
         _generatedObjects = objectSnapshot.AsReadOnly();
         Statistics = CalculateStatistics(Grid, objectSnapshot.Count);
-        IsValid = true;
     }
 
     #endregion
@@ -118,7 +114,8 @@ public sealed class WreckGenerationResult
                     nameof(generatedObjects));
             }
 
-            if (!grid.ContainsArea(
+            if (generatedObject.OccupiesGrid &&
+                !grid.ContainsArea(
                     generatedObject.Position,
                     generatedObject.RotatedFootprint))
             {

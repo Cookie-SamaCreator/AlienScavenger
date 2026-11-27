@@ -1,6 +1,7 @@
 /// <summary>Provides the random values used during procedural generation.</summary>
 public interface IRandomProvider
 {
+    uint NextUInt();
     /// <summary>Returns an integer in the half-open range [minInclusive, maxExclusive).</summary>
     int NextInt(int minInclusive, int maxExclusive);
 
@@ -18,4 +19,6 @@ public interface IRandomProvider
 
     /// <summary>Returns true with the specified probability in [0, 1].</summary>
     bool NextBool(float probability);
+
+    bool Chance(float probability);
 }

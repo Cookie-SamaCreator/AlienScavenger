@@ -4,5 +4,6 @@ public enum GenerationRandomStream
     Damage = 1,
     Modules = 2,
     Environment = 3,
-    Loot = 4
+    Loot = 4,
+    Decorations = 5
 }

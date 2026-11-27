@@ -15,19 +15,22 @@ public sealed class GeneratedObject
     public string DefinitionId { get; }
 
     /// <summary>
-    /// Top-left grid coordinate of the object's placement area, measured before rotation.
+    /// Lower-left grid coordinate of the object's placement area, measured before rotation.
     /// </summary>
     public GridCoordinates Position { get; }
 
     /// <summary>Unrotated dimensions of the object's placement area.</summary>
     public GridSize Footprint { get; }
 
+    /// <summary>True when this object reserves one or more wreck-grid cells.</summary>
+    public bool OccupiesGrid { get; }
+
     /// <summary>Clockwise rotation, normalized to 0, 90, 180, or 270 degrees.</summary>
     public int Rotation { get; }
 
     /// <summary>Dimensions of the placement area after applying <see cref="Rotation"/>.</summary>
     public GridSize RotatedFootprint =>
-        Rotation == 90 || Rotation == 270
+        OccupiesGrid && (Rotation == 90 || Rotation == 270)
             ? new GridSize(Footprint.Height, Footprint.Width)
             : Footprint;
 
@@ -38,7 +41,7 @@ public sealed class GeneratedObject
     /// <summary>Creates validated, immutable placement data.</summary>
     /// <param name="instanceId">Unique identifier for this generated instance.</param>
     /// <param name="definitionId">Identifier of the object definition.</param>
-    /// <param name="position">Top-left grid coordinate of the placement area.</param>
+    /// <param name="position">Lower-left grid coordinate of the placement area.</param>
     /// <param name="footprint">Unrotated dimensions of the placement area.</param>
     /// <param name="rotation">Clockwise rotation in degrees; any multiple of 90 is accepted.</param>
     /// <exception cref="ArgumentException">Thrown when an identifier is blank or the footprint is invalid.</exception>
@@ -48,7 +51,8 @@ public sealed class GeneratedObject
         string definitionId,
         GridCoordinates position,
         GridSize footprint,
-        int rotation = 0)
+        int rotation = 0,
+        bool occupiesGrid = true)
     {
         if (string.IsNullOrWhiteSpace(instanceId))
             throw new ArgumentException(
@@ -60,28 +64,52 @@ public sealed class GeneratedObject
                 "Definition ID cannot be null, empty, or whitespace.",
                 nameof(definitionId));
 
-        if (!footprint.IsValid)
+        if (occupiesGrid && !footprint.IsValid)
             throw new ArgumentException(
                 "Footprint dimensions must be positive.",
                 nameof(footprint));
 
-        if (position.X < 0 || position.Y < 0)
+        if (occupiesGrid && (position.X < 0 || position.Y < 0))
             throw new ArgumentOutOfRangeException(
                 nameof(position),
-                "Position must be a non-negative top-left grid coordinate.");
+                "Position must be a non-negative lower-left grid coordinate.");
 
         if (rotation % 90 != 0)
             throw new ArgumentOutOfRangeException(
                 nameof(rotation),
-                "Rotation must be a multiple of 90 degrees.");
+                "Rotation must be 0, 90, 180, or 270 degrees.");
+
+        int normalizedRotation = ((rotation % 360) + 360) % 360;
+        if (normalizedRotation != 0 &&
+            normalizedRotation != 90 &&
+            normalizedRotation != 180 &&
+            normalizedRotation != 270)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(rotation),
+                "Rotation must be 0, 90, 180, or 270 degrees.");
+        }
 
         InstanceId = instanceId;
         DefinitionId = definitionId;
         Position = position;
         Footprint = footprint;
+        OccupiesGrid = occupiesGrid;
+        Rotation = normalizedRotation;
+    }
 
-        // Normalize negative and full-turn rotations to the canonical range [0, 360).
-        Rotation = ((rotation % 360) + 360) % 360;
+    /// <summary>Creates an object that is placed independently of wreck-grid cells.</summary>
+    public static GeneratedObject CreateFloating(
+        string instanceId,
+        string definitionId)
+    {
+        return new GeneratedObject(
+            instanceId,
+            definitionId,
+            default,
+            default,
+            0,
+            false);
     }
 
     #endregion

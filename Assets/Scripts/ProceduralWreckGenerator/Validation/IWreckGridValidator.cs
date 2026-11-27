@@ -19,16 +19,3 @@ public interface IWreckGridValidator
     /// </exception>
     WreckValidationResult Validate(WreckGenerationContext context);
 }
-
-
-/// <summary>
-/// Defines the severity of a generation validation issue.
-/// </summary>
-public enum WreckValidationSeverity
-{
-    Warning = 0,
-    Error
-}
-
-// TODO : Add Error codes likes GRID_INVALID_SIZE or CELL_INVALID_INTEGRITY
-// + Create specialized validators (grid, structure, objects, Environment)

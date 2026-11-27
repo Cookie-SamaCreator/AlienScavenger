@@ -32,6 +32,11 @@ public sealed class GridConnectivityValidationRule
         if (grid == null || !grid.Size.IsValid || grid.CellCount <= 0)
             return;
 
+        // Fragmentation is expected after damage. Final and post-damage validation
+        // must not report destroyed wreck components as a structural defect.
+        if (context.DamageApplied)
+            return;
+
         int componentCount = CountConnectedComponents(grid, out int isolatedCells);
 
         if (componentCount == 0)

@@ -77,39 +77,3 @@ public sealed class WreckGenerationConfig
         }
     }
 }
-
-public enum StructureType
-{
-    Ship,
-    Installation
-}
-
-public enum CivilizationType
-{
-    Human,
-    Alien,
-    Hybrid
-}
-
-public enum EnvironmentType
-{
-    DeepSpace,
-    AsteroidField,
-    AsteroidSurface,
-    MoonSurface
-}
-
-/*
-//TODO : Try those parameters
-
-WreckGenerationConfig config = new WreckGenerationConfig(
-    seed: 123456,
-    gridSize: new GridSize(64, 32),
-    structureType: WreckStructureType.Ship,
-    civilization: WreckCivilization.Human,
-    environment: WreckEnvironment.DeepSpace,
-    generateDamage: true,
-    damageIntensity: 0.35f);
-
-
-*/

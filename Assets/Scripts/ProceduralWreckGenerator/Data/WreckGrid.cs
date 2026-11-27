@@ -237,7 +237,8 @@ public sealed class WreckGrid
 
     private int GetIndex(GridCoordinates position)
     {
-        return position.Y * Width + position.X;
+        long index = (long)position.Y * Width + position.X;
+        return checked((int)index);
     }
 
     #endregion
