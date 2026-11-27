@@ -67,10 +67,11 @@
         "*.sln": "*.csproj",
         "*.slnx": "*.csproj"
     },
-    "dotnet.defaultSolution": "Ball Launcher.slnx",
+    "dotnet.defaultSolution": "SpaceScavenger.slnx",
     "cSpell.words": [
         "assemblables",
         "Behaviour",
+        "Cinemachine",
         "EBCA",
         "euler",
         "interactable",
