@@ -32,6 +32,9 @@ public sealed class WreckGenerationContext
     /// <summary>Environment data maintained separately from <see cref="Grid"/>.</summary>
     public WreckEnvironmentData Environment { get; }
 
+    /// <summary>Optional validated runtime content set for this generation run.</summary>
+    public WreckContentSet Content { get; }
+
     /// <summary>Objects that have passed placement and currently belong to this generation.</summary>
     public IReadOnlyList<GeneratedObject> GeneratedObjects => _readOnlyGeneratedObjects;
 
@@ -57,8 +60,19 @@ public sealed class WreckGenerationContext
         WreckGenerationConfig config,
         int maxCellCount = 1_000_000,
         Func<int, IRandomProvider> randomProviderFactory = null)
+        : this(config, maxCellCount, randomProviderFactory, null)
+    {
+    }
+
+    /// <summary>Creates context state and optionally binds a validated runtime content set.</summary>
+    public WreckGenerationContext(
+        WreckGenerationConfig config,
+        int maxCellCount,
+        Func<int, IRandomProvider> randomProviderFactory,
+        WreckContentSet content)
     {
         Config = config ?? throw new ArgumentNullException(nameof(config));
+        Content = content;
         Grid = new WreckGrid(Config.GridSize, maxCellCount);
         Environment = new WreckEnvironmentData();
         _generatedObjects = new List<GeneratedObject>();
