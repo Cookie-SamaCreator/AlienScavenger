@@ -7,6 +7,9 @@ public sealed class WreckGenerationResult
     #region Fields
 
     private readonly IReadOnlyList<GeneratedObject> _generatedObjects;
+    private readonly IReadOnlyList<GeneratedObject> _environmentObjects;
+    private readonly WreckGrid _gridSnapshot;
+    private readonly IReadOnlyWreckGrid _readOnlyGrid;
 
     #endregion
 
@@ -14,13 +17,16 @@ public sealed class WreckGenerationResult
 
     public WreckGenerationConfig Config { get; }
 
-    /// <summary>A copy of the grid supplied when this result was created.</summary>
-    public WreckGrid Grid { get; }
+    /// <summary>Read-only view of the snapshot-owned grid.</summary>
+    public IReadOnlyWreckGrid Grid => _readOnlyGrid;
 
     public int Seed => Config.Seed;
 
     /// <summary>A read-only snapshot of the generated object placements.</summary>
     public IReadOnlyList<GeneratedObject> GeneratedObjects => _generatedObjects;
+
+    /// <summary>A read-only snapshot of environmental object placements.</summary>
+    public IReadOnlyList<GeneratedObject> EnvironmentObjects => _environmentObjects;
 
     public WreckGenerationStatistics Statistics { get; }
 
@@ -28,10 +34,19 @@ public sealed class WreckGenerationResult
 
     #region Construction
 
-    public WreckGenerationResult(
+    internal WreckGenerationResult(
         WreckGenerationConfig config,
         WreckGrid grid,
         IEnumerable<GeneratedObject> generatedObjects)
+        : this(config, grid, generatedObjects, null)
+    {
+    }
+
+    internal WreckGenerationResult(
+        WreckGenerationConfig config,
+        WreckGrid grid,
+        IEnumerable<GeneratedObject> generatedObjects,
+        IEnumerable<GeneratedObject> environmentObjects)
     {
         if (config == null)
             throw new ArgumentNullException(nameof(config));
@@ -45,12 +60,20 @@ public sealed class WreckGenerationResult
         ValidateGrid(config, grid);
 
         List<GeneratedObject> objectSnapshot = new(generatedObjects);
+        List<GeneratedObject> environmentSnapshot =
+            environmentObjects == null
+                ? new List<GeneratedObject>()
+                : new List<GeneratedObject>(environmentObjects);
 
         Config = config;
-        Grid = grid.Clone();
-        ValidateGeneratedObjects(Grid, objectSnapshot);
+        _gridSnapshot = grid.Clone();
+        _readOnlyGrid = new WreckGridReadOnlyView(_gridSnapshot);
+        ValidateGeneratedObjects(_gridSnapshot, objectSnapshot);
+        ValidateEnvironmentObjects(environmentSnapshot);
+        ValidateUniqueInstanceIds(objectSnapshot, environmentSnapshot);
         _generatedObjects = objectSnapshot.AsReadOnly();
-        Statistics = CalculateStatistics(Grid, objectSnapshot.Count);
+        _environmentObjects = environmentSnapshot.AsReadOnly();
+        Statistics = CalculateStatistics(_gridSnapshot, objectSnapshot.Count);
     }
 
     #endregion
@@ -81,6 +104,13 @@ public sealed class WreckGenerationResult
                 "Grid dimensions do not match generation configuration.",
                 nameof(grid));
         }
+
+        if (grid.GetOccupiedCellCount() == 0)
+        {
+            throw new ArgumentException(
+                "A generation result must contain at least one occupied structural cell.",
+                nameof(grid));
+        }
     }
 
     private static void ValidateGeneratedObjects(
@@ -107,6 +137,13 @@ public sealed class WreckGenerationResult
                     nameof(generatedObjects));
             }
 
+            if (string.IsNullOrWhiteSpace(generatedObject.DefinitionId))
+            {
+                throw new ArgumentException(
+                    "Generated objects must have a non-empty definition ID.",
+                    nameof(generatedObjects));
+            }
+
             if (!instanceIds.Add(generatedObject.InstanceId))
             {
                 throw new ArgumentException(
@@ -117,11 +154,73 @@ public sealed class WreckGenerationResult
             if (generatedObject.OccupiesGrid &&
                 !grid.ContainsArea(
                     generatedObject.Position,
-                    generatedObject.RotatedFootprint))
+                    generatedObject.RotatedFootprint.Value))
             {
                 throw new ArgumentException(
                     $"Generated object '{generatedObject.InstanceId}' is outside the grid.",
                     nameof(generatedObjects));
+            }
+        }
+    }
+
+    private static void ValidateEnvironmentObjects(
+        IReadOnlyList<GeneratedObject> environmentObjects)
+    {
+        for (int i = 0; i < environmentObjects.Count; i++)
+        {
+            GeneratedObject environmentObject = environmentObjects[i];
+
+            if (environmentObject == null)
+            {
+                throw new ArgumentException(
+                    "Environment objects cannot contain null entries.",
+                    nameof(environmentObjects));
+            }
+
+            if (string.IsNullOrWhiteSpace(environmentObject.InstanceId))
+            {
+                throw new ArgumentException(
+                    "Environment objects must have a non-empty instance ID.",
+                    nameof(environmentObjects));
+            }
+
+            if (string.IsNullOrWhiteSpace(environmentObject.DefinitionId))
+            {
+                throw new ArgumentException(
+                    "Environment objects must have a non-empty definition ID.",
+                    nameof(environmentObjects));
+            }
+
+            if (environmentObject.OccupiesGrid)
+            {
+                throw new ArgumentException(
+                    "Environmental placements must not occupy the structural wreck grid.",
+                    nameof(environmentObjects));
+            }
+        }
+    }
+
+    private static void ValidateUniqueInstanceIds(
+        IReadOnlyList<GeneratedObject> generatedObjects,
+        IReadOnlyList<GeneratedObject> environmentObjects)
+    {
+        HashSet<string> instanceIds = new(StringComparer.Ordinal);
+
+        for (int i = 0; i < generatedObjects.Count; i++)
+        {
+            if (!instanceIds.Add(generatedObjects[i].InstanceId))
+            {
+                throw new ArgumentException(
+                    $"Duplicate instance ID '{generatedObjects[i].InstanceId}'.");
+            }
+        }
+
+        for (int i = 0; i < environmentObjects.Count; i++)
+        {
+            if (!instanceIds.Add(environmentObjects[i].InstanceId))
+            {
+                throw new ArgumentException(
+                    $"Duplicate instance ID '{environmentObjects[i].InstanceId}'.");
             }
         }
     }

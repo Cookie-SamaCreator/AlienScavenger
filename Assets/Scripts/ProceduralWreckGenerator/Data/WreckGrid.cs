@@ -1,5 +1,70 @@
 using System;
 
+/// <summary>Read-only access to a wreck-grid snapshot.</summary>
+public interface IReadOnlyWreckGrid
+{
+    GridSize Size { get; }
+    int Width { get; }
+    int Height { get; }
+    int CellCount { get; }
+
+    bool Contains(GridCoordinates position);
+    bool ContainsArea(GridCoordinates origin, GridSize area);
+    bool IsAreaEmpty(GridCoordinates origin, GridSize area);
+    bool TryGetCell(GridCoordinates position, out WreckCell cell);
+    WreckCell GetCell(GridCoordinates position);
+    int GetOccupiedCellCount();
+}
+
+/// <summary>
+/// A read-only view over snapshot-owned grid data.
+/// It deliberately provides no access to the backing <see cref="WreckGrid"/>.
+/// </summary>
+public sealed class WreckGridReadOnlyView : IReadOnlyWreckGrid
+{
+    private readonly WreckGrid _grid;
+
+    internal WreckGridReadOnlyView(WreckGrid grid)
+    {
+        _grid = grid ?? throw new ArgumentNullException(nameof(grid));
+    }
+
+    public GridSize Size => _grid.Size;
+    public int Width => _grid.Width;
+    public int Height => _grid.Height;
+    public int CellCount => _grid.CellCount;
+
+    public bool Contains(GridCoordinates position)
+    {
+        return _grid.Contains(position);
+    }
+
+    public bool ContainsArea(GridCoordinates origin, GridSize area)
+    {
+        return _grid.ContainsArea(origin, area);
+    }
+
+    public bool IsAreaEmpty(GridCoordinates origin, GridSize area)
+    {
+        return _grid.IsAreaEmpty(origin, area);
+    }
+
+    public bool TryGetCell(GridCoordinates position, out WreckCell cell)
+    {
+        return _grid.TryGetCell(position, out cell);
+    }
+
+    public WreckCell GetCell(GridCoordinates position)
+    {
+        return _grid.GetCell(position);
+    }
+
+    public int GetOccupiedCellCount()
+    {
+        return _grid.GetOccupiedCellCount();
+    }
+}
+
 /// <summary>
 /// Mutable grid storage that owns one <see cref="WreckCell"/> for each grid position.
 /// </summary>

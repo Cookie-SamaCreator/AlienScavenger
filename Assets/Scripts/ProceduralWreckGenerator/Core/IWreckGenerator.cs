@@ -15,5 +15,8 @@ public interface IWreckGenerator
     /// <exception cref="System.InvalidOperationException">
     /// Thrown when generation cannot produce a valid result.
     /// </exception>
+    /// <exception cref="System.NotSupportedException">
+    /// Thrown when the complete generation pipeline is not implemented.
+    /// </exception>
     WreckGenerationResult Generate(WreckGenerationConfig config);
 }

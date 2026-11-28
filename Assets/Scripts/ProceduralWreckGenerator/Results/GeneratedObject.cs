@@ -1,7 +1,7 @@
 using System;
 
 /// <summary>
-/// Immutable placement data for an object generated on a wreck grid.
+/// Immutable placement data for an object generated in wreck coordinates.
 /// </summary>
 [Serializable]
 public sealed class GeneratedObject
@@ -15,12 +15,14 @@ public sealed class GeneratedObject
     public string DefinitionId { get; }
 
     /// <summary>
-    /// Lower-left grid coordinate of the object's placement area, measured before rotation.
+    /// Explicit non-negative grid coordinate of the object's placement area, measured before rotation.
     /// </summary>
     public GridCoordinates Position { get; }
 
-    /// <summary>Unrotated dimensions of the object's placement area.</summary>
-    public GridSize Footprint { get; }
+    /// <summary>
+    /// Optional unrotated rectangular dimensions. Structural grid placements require a footprint.
+    /// </summary>
+    public GridSize? Footprint { get; }
 
     /// <summary>True when this object reserves one or more wreck-grid cells.</summary>
     public bool OccupiesGrid { get; }
@@ -28,10 +30,12 @@ public sealed class GeneratedObject
     /// <summary>Clockwise rotation, normalized to 0, 90, 180, or 270 degrees.</summary>
     public int Rotation { get; }
 
-    /// <summary>Dimensions of the placement area after applying <see cref="Rotation"/>.</summary>
-    public GridSize RotatedFootprint =>
-        OccupiesGrid && (Rotation == 90 || Rotation == 270)
-            ? new GridSize(Footprint.Height, Footprint.Width)
+    /// <summary>
+    /// Optional dimensions after applying <see cref="Rotation"/>. Null means the placement has no rectangular footprint.
+    /// </summary>
+    public GridSize? RotatedFootprint =>
+        Footprint.HasValue && (Rotation == 90 || Rotation == 270)
+            ? new GridSize(Footprint.Value.Height, Footprint.Value.Width)
             : Footprint;
 
     #endregion
@@ -50,7 +54,7 @@ public sealed class GeneratedObject
         string instanceId,
         string definitionId,
         GridCoordinates position,
-        GridSize footprint,
+        GridSize? footprint,
         int rotation = 0,
         bool occupiesGrid = true)
     {
@@ -64,15 +68,21 @@ public sealed class GeneratedObject
                 "Definition ID cannot be null, empty, or whitespace.",
                 nameof(definitionId));
 
-        if (occupiesGrid && !footprint.IsValid)
+        if (occupiesGrid &&
+            (!footprint.HasValue || !footprint.Value.IsValid))
             throw new ArgumentException(
                 "Footprint dimensions must be positive.",
                 nameof(footprint));
 
-        if (occupiesGrid && (position.X < 0 || position.Y < 0))
+        if (footprint.HasValue && !footprint.Value.IsValid)
+            throw new ArgumentException(
+                "Footprint dimensions must be positive when supplied.",
+                nameof(footprint));
+
+        if (position.X < 0 || position.Y < 0)
             throw new ArgumentOutOfRangeException(
                 nameof(position),
-                "Position must be a non-negative lower-left grid coordinate.");
+                "Position must be a non-negative grid coordinate.");
 
         if (rotation % 90 != 0)
             throw new ArgumentOutOfRangeException(
@@ -90,25 +100,43 @@ public sealed class GeneratedObject
                 "Rotation must be 0, 90, 180, or 270 degrees.");
         }
 
-        InstanceId = instanceId;
-        DefinitionId = definitionId;
+        InstanceId = instanceId.Trim();
+        DefinitionId = definitionId.Trim();
         Position = position;
         Footprint = footprint;
         OccupiesGrid = occupiesGrid;
         Rotation = normalizedRotation;
     }
 
-    /// <summary>Creates an object that is placed independently of wreck-grid cells.</summary>
+    /// <summary>Creates an object placed independently of wreck-grid cells.</summary>
     public static GeneratedObject CreateFloating(
         string instanceId,
-        string definitionId)
+        string definitionId,
+        GridCoordinates position)
     {
         return new GeneratedObject(
             instanceId,
             definitionId,
-            default,
-            default,
+            position,
+            null,
             0,
+            false);
+    }
+
+    /// <summary>Creates an environmental placement outside the structural wreck grid.</summary>
+    public static GeneratedObject CreateEnvironmental(
+        string instanceId,
+        string definitionId,
+        GridCoordinates position,
+        GridSize? footprint = null,
+        int rotation = 0)
+    {
+        return new GeneratedObject(
+            instanceId,
+            definitionId,
+            position,
+            footprint,
+            rotation,
             false);
     }
 

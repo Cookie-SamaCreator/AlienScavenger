@@ -44,6 +44,13 @@ public sealed class WreckGenerationContext
     public bool ObjectsPlaced { get; private set; }
     public bool DamageApplied { get; private set; }
     public bool EnvironmentFinalized { get; private set; }
+    public bool IsGenerationComplete =>
+        EnvironmentPrepared &&
+        StructureGenerated &&
+        CivilizationApplied &&
+        ObjectsPlaced &&
+        DamageApplied &&
+        EnvironmentFinalized;
 
     #endregion
 
@@ -108,12 +115,12 @@ public sealed class WreckGenerationContext
 
     #region Phase state
 
-    public void MarkEnvironmentPrepared() { EnvironmentPrepared = true; }
-    public void MarkStructureGenerated() { StructureGenerated = true; }
-    public void MarkCivilizationApplied() { CivilizationApplied = true; }
-    public void MarkObjectsPlaced() { ObjectsPlaced = true; }
-    public void MarkDamageApplied() { DamageApplied = true; }
-    public void MarkEnvironmentFinalized() { EnvironmentFinalized = true; }
+    internal void MarkEnvironmentPrepared() { EnvironmentPrepared = true; }
+    internal void MarkStructureGenerated() { StructureGenerated = true; }
+    internal void MarkCivilizationApplied() { CivilizationApplied = true; }
+    internal void MarkObjectsPlaced() { ObjectsPlaced = true; }
+    internal void MarkDamageApplied() { DamageApplied = true; }
+    internal void MarkEnvironmentFinalized() { EnvironmentFinalized = true; }
 
     #endregion
 
@@ -136,7 +143,9 @@ public sealed class WreckGenerationContext
         }
 
         if (generatedObject.OccupiesGrid &&
-            (!Grid.ContainsArea(generatedObject.Position, generatedObject.RotatedFootprint)))
+            (!Grid.ContainsArea(
+                generatedObject.Position,
+                generatedObject.RotatedFootprint.Value)))
         {
             return false;
         }

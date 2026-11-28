@@ -23,6 +23,9 @@ public sealed class WreckEnvironmentData
         if (obstacle == null)
             throw new ArgumentNullException(nameof(obstacle));
 
+        if (obstacle.OccupiesGrid)
+            return false;
+
         for (int i = 0; i < _obstacles.Count; i++)
         {
             if (StringComparer.Ordinal.Equals(_obstacles[i].InstanceId, obstacle.InstanceId))

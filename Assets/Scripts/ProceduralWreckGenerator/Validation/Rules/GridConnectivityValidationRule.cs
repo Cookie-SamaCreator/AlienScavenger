@@ -32,21 +32,18 @@ public sealed class GridConnectivityValidationRule
         if (grid == null || !grid.Size.IsValid || grid.CellCount <= 0)
             return;
 
-        // Fragmentation is expected after damage. Final and post-damage validation
-        // must not report destroyed wreck components as a structural defect.
         if (context.DamageApplied)
+        {
+            if (grid.GetOccupiedCellCount() == 0)
+                AddNoOccupiedCellsIssue(issues);
             return;
+        }
 
         int componentCount = CountConnectedComponents(grid, out int isolatedCells);
 
         if (componentCount == 0)
         {
-            AddIssue(
-                issues,
-                WreckValidationSeverity.Error,
-                "STRUCT_001",
-                "The wreck grid contains no occupied cells.");
-
+            AddNoOccupiedCellsIssue(issues);
             return;
         }
 
@@ -67,6 +64,16 @@ public sealed class GridConnectivityValidationRule
                 "STRUCT_003",
                 $"The wreck contains {isolatedCells} isolated cells.");
         }
+    }
+
+    private static void AddNoOccupiedCellsIssue(
+        ICollection<WreckValidationIssue> issues)
+    {
+        AddIssue(
+            issues,
+            WreckValidationSeverity.Error,
+            "STRUCT_001",
+            "The wreck grid contains no occupied cells.");
     }
 
     private static int CountConnectedComponents(
