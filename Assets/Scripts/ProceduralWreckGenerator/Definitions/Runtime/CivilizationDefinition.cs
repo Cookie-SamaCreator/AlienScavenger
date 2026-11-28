@@ -56,7 +56,10 @@ public sealed class CivilizationDefinition
             if (string.IsNullOrWhiteSpace(id) || id.Trim() != id)
                 throw new ArgumentException("Library IDs must be stable and non-empty.", parameterName);
             if (!seen.Add(id))
-                throw new ArgumentException("Library IDs cannot be duplicated.", parameterName);
+                throw new WreckContentDefinitionException(
+                    "CONTENT_002",
+                    "Library IDs cannot be duplicated.",
+                    id);
             copy.Add(id);
         }
         return copy.AsReadOnly();

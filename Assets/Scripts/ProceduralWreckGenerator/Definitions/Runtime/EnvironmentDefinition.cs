@@ -61,6 +61,7 @@ public sealed class EnvironmentDefinition
     public SurfaceEnvironmentSettings SurfaceSettings { get; }
     public AsteroidFieldSettings AsteroidFieldSettings { get; }
     public DeepSpaceSettings DeepSpaceSettings { get; }
+    public string EnvironmentElementLibraryId { get; }
     public TagCollection Tags { get; }
 
     public EnvironmentDefinition(
@@ -71,6 +72,29 @@ public sealed class EnvironmentDefinition
         SurfaceEnvironmentSettings surfaceSettings,
         AsteroidFieldSettings asteroidFieldSettings,
         DeepSpaceSettings deepSpaceSettings,
+        IEnumerable<string> tags)
+        : this(
+            id,
+            displayName,
+            environmentType,
+            allowedStructures,
+            surfaceSettings,
+            asteroidFieldSettings,
+            deepSpaceSettings,
+            null,
+            tags)
+    {
+    }
+
+    public EnvironmentDefinition(
+        string id,
+        string displayName,
+        EnvironmentType environmentType,
+        IEnumerable<StructureType> allowedStructures,
+        SurfaceEnvironmentSettings surfaceSettings,
+        AsteroidFieldSettings asteroidFieldSettings,
+        DeepSpaceSettings deepSpaceSettings,
+        string environmentElementLibraryId,
         IEnumerable<string> tags)
     {
         Id = MaterialDefinition.ValidateId(id);
@@ -98,6 +122,15 @@ public sealed class EnvironmentDefinition
         SurfaceSettings = surfaceSettings;
         AsteroidFieldSettings = asteroidFieldSettings;
         DeepSpaceSettings = deepSpaceSettings;
+        if (environmentElementLibraryId != null &&
+            (string.IsNullOrWhiteSpace(environmentElementLibraryId) ||
+             environmentElementLibraryId.Trim() != environmentElementLibraryId))
+        {
+            throw new ArgumentException(
+                "Environment element library ID is invalid.",
+                nameof(environmentElementLibraryId));
+        }
+        EnvironmentElementLibraryId = environmentElementLibraryId;
         Tags = new TagCollection(tags ?? Array.Empty<string>());
     }
 

@@ -61,6 +61,8 @@ public sealed class EnvironmentDefinitionSO : ScriptableObject
 
         return new EnvironmentDefinition(
             id, displayName, environmentType, allowedStructures,
-            runtimeSurface, runtimeAsteroid, runtimeDeepSpace, tags);
+            runtimeSurface, runtimeAsteroid, runtimeDeepSpace,
+            environmentElementLibrary == null ? null : environmentElementLibrary.Id,
+            tags);
     }
 }

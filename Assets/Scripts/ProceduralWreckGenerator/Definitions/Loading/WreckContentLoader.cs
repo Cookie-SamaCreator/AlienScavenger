@@ -36,6 +36,10 @@ public sealed class WreckContentLoader
         {
             civilization = civilizationAsset.ToRuntime();
         }
+         catch (WreckContentDefinitionException exception)
+        {
+            AddIssue(issues, exception.Code, exception.Message, exception.ContentId);
+        }
         catch (ArgumentException exception)
         {
             AddIssue(issues, "CONTENT_001", exception.Message, civilizationAsset.Id);
@@ -214,7 +218,13 @@ public sealed class WreckContentLoader
                 }
                 catch (Exception exception)
                 {
-                    if (exception is ArgumentException || exception is InvalidOperationException)
+                    if (exception is WreckContentDefinitionException contentException)
+                        AddIssue(
+                            issues,
+                            contentException.Code,
+                            contentException.Message,
+                            contentException.ContentId);
+                    else if (exception is ArgumentException || exception is InvalidOperationException)
                         AddIssue(issues, "CONTENT_001", exception.Message, definition.Id);
                     else
                         throw;

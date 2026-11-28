@@ -48,11 +48,17 @@ public sealed class PatternDefinition
                 if (cell == null)
                     throw new ArgumentException("Pattern cells cannot be null.", nameof(cells));
                 if (cell.X < 0 || cell.X >= width || cell.Y < 0 || cell.Y >= height)
-                    throw new ArgumentOutOfRangeException(nameof(cells), "Pattern cell is outside pattern bounds.");
+                    throw new WreckContentDefinitionException(
+                        "CONTENT_006",
+                        "Pattern cell is outside pattern bounds.",
+                        id);
 
                 long coordinate = ((long)cell.Y << 32) | (uint)cell.X;
                 if (!occupied.Add(coordinate))
-                    throw new ArgumentException("Pattern contains duplicate coordinates.", nameof(cells));
+                    throw new WreckContentDefinitionException(
+                        "CONTENT_012",
+                        "Pattern contains duplicate coordinates.",
+                        id);
                 copy.Add(cell);
             }
         }
@@ -70,11 +76,20 @@ public sealed class PatternDefinition
     /// <summary>Creates a transformed copy. The source pattern is never mutated.</summary>
     public PatternDefinition Transform(ElementRotation rotation)
     {
-        if (rotation == ElementRotation.None)
+        if (rotation != ElementRotation.Rotate0 &&
+            rotation != ElementRotation.Rotate90 &&
+            rotation != ElementRotation.Rotate180 &&
+            rotation != ElementRotation.Rotate270)
+        {
             throw new ArgumentOutOfRangeException(nameof(rotation));
+        }
+        if ((AllowedRotations & rotation) == ElementRotation.None)
+            throw new ArgumentException(
+                "Rotation is not allowed by this pattern.",
+                nameof(rotation));
 
-        int width = Width;
-        int height = Height;
+        int sourceWidth = Width;
+        int sourceHeight = Height;
         var transformed = new List<PatternCellDefinition>();
 
         foreach (PatternCellDefinition cell in _cells)
@@ -88,23 +103,18 @@ public sealed class PatternDefinition
             }
             else if (rotation == ElementRotation.Rotate90)
             {
-                int oldWidth = width;
-                x = y;
-                y = oldWidth - 1 - cell.X;
-                width = Height;
-                height = Height;
+                x = sourceHeight - 1 - cell.Y;
+                y = cell.X;
             }
             else if (rotation == ElementRotation.Rotate180)
             {
-                x = Width - 1 - cell.X;
-                y = Height - 1 - cell.Y;
+                x = sourceWidth - 1 - cell.X;
+                y = sourceHeight - 1 - cell.Y;
             }
             else if (rotation == ElementRotation.Rotate270)
             {
-                x = Height - 1 - cell.Y;
-                y = cell.X;
-                width = Height;
-                height = Width;
+                x = cell.Y;
+                y = sourceWidth - 1 - cell.X;
             }
 
             transformed.Add(new PatternCellDefinition(
@@ -112,25 +122,27 @@ public sealed class PatternDefinition
                 cell.IsRequired, cell.CanBeModified));
         }
 
+        int outputWidth;
+        int outputHeight;
         if (rotation == ElementRotation.Rotate0)
         {
-            width = Width;
-            height = Height;
+            outputWidth = sourceWidth;
+            outputHeight = sourceHeight;
         }
         else if (rotation == ElementRotation.Rotate90)
         {
-            width = Height;
-            height = Width;
+            outputWidth = sourceHeight;
+            outputHeight = sourceWidth;
         }
         else if (rotation == ElementRotation.Rotate180)
         {
-            width = Width;
-            height = Height;
+            outputWidth = sourceWidth;
+            outputHeight = sourceHeight;
         }
         else if (rotation == ElementRotation.Rotate270)
         {
-            width = Height;
-            height = Width;
+            outputWidth = sourceHeight;
+            outputHeight = sourceWidth;
         }
         else
         {
@@ -138,7 +150,7 @@ public sealed class PatternDefinition
         }
 
         return new PatternDefinition(
-            Id, DisplayName, Category, width, height, transformed,
+            Id, DisplayName, Category, outputWidth, outputHeight, transformed,
             AllowedRotations, SelectionWeight,
             Tags);
     }

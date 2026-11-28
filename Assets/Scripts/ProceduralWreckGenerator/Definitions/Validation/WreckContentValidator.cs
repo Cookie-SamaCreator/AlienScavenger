@@ -105,7 +105,7 @@ public sealed class WreckContentValidator
                 AddError(issues, "CONTENT_003", "Structural element references an unknown material.", item.Id);
         }
         if (count == 0)
-            AddWarning(issues, "CONTENT_008", "Structural library is empty.", null);
+            AddError(issues, "CONTENT_008", "Structural library is empty.", null);
     }
 
     private static void ValidatePatterns(
@@ -154,17 +154,22 @@ public sealed class WreckContentValidator
             }
         }
         if (count == 0)
-            AddWarning(issues, "CONTENT_008", "Pattern library is empty.", null);
+            AddError(issues, "CONTENT_008", "Pattern library is empty.", null);
     }
 
     private static void ValidateModules(IEnumerable<ModuleDefinition> items, List<WreckContentValidationIssue> issues)
     {
         var ids = new HashSet<string>(StringComparer.Ordinal);
         if (items == null)
+        {
+            AddError(issues, "CONTENT_008", "Module library is empty or unavailable.", null);
             return;
+        }
 
+        int count = 0;
         foreach (ModuleDefinition item in items)
         {
+            count++;
             if (item == null)
                 continue;
             if (!ValidateId(item.Id))
@@ -176,6 +181,8 @@ public sealed class WreckContentValidator
             if (float.IsNaN(item.SelectionWeight) || float.IsInfinity(item.SelectionWeight) || item.SelectionWeight <= 0f)
                 AddError(issues, "CONTENT_004", "Module selection weight must be finite and positive.", item.Id);
         }
+        if (count == 0)
+            AddError(issues, "CONTENT_008", "Module library is empty.", null);
     }
 
     private static void ValidateEnvironmentElements(
@@ -206,13 +213,13 @@ public sealed class WreckContentValidator
         List<WreckContentValidationIssue> issues)
     {
         if (civilization.MaterialLibraries.Count == 0)
-            AddWarning(issues, "CONTENT_010", "Civilization has no material library.", civilization.Id);
+            AddError(issues, "CONTENT_010", "Civilization has no material library.", civilization.Id);
         if (civilization.StructuralLibraries.Count == 0)
-            AddWarning(issues, "CONTENT_010", "Civilization has no structural library.", civilization.Id);
+            AddError(issues, "CONTENT_010", "Civilization has no structural library.", civilization.Id);
         if (civilization.PatternLibraries.Count == 0)
-            AddWarning(issues, "CONTENT_010", "Civilization has no pattern library.", civilization.Id);
+            AddError(issues, "CONTENT_010", "Civilization has no pattern library.", civilization.Id);
         if (civilization.ModuleLibraries.Count == 0)
-            AddWarning(issues, "CONTENT_010", "Civilization has no module library.", civilization.Id);
+            AddError(issues, "CONTENT_010", "Civilization has no module library.", civilization.Id);
     }
 
     private static void ValidateEnvironmentSettings(
