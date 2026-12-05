@@ -16,6 +16,7 @@ public sealed class WreckGenerationContext
     private readonly Dictionary<GenerationRandomStream, IRandomProvider> _randomStreams;
     private readonly List<GeneratedObject> _generatedObjects;
     private readonly ReadOnlyCollection<GeneratedObject> _readOnlyGeneratedObjects;
+    private readonly WreckIdentityRegistry _identityRegistry;
 
     #endregion
 
@@ -37,6 +38,7 @@ public sealed class WreckGenerationContext
 
     /// <summary>Objects that have passed placement and currently belong to this generation.</summary>
     public IReadOnlyList<GeneratedObject> GeneratedObjects => _readOnlyGeneratedObjects;
+    public WreckIdentityRegistry IdentityRegistry => _identityRegistry;
 
     public bool EnvironmentPrepared { get; private set; }
     public bool StructureGenerated { get; private set; }
@@ -84,6 +86,7 @@ public sealed class WreckGenerationContext
         Environment = new WreckEnvironmentData();
         _generatedObjects = new List<GeneratedObject>();
         _readOnlyGeneratedObjects = _generatedObjects.AsReadOnly();
+        _identityRegistry = new WreckIdentityRegistry();
 
         _randomStreams =
             new Dictionary<GenerationRandomStream, IRandomProvider>(RandomStreams.Length);
@@ -126,6 +129,34 @@ public sealed class WreckGenerationContext
 
     #region Generated objects
 
+    public InstanceId CreateAndRegisterInstanceId(
+        string generatorId,
+        string logicalKey,
+        string structuralFingerprint = null)
+    {
+        WreckWorldIdentity worldIdentity =
+            new WreckWorldIdentity(
+                Config.Seed,
+                Config.ConfigId,
+                Config.GeneratorAlgorithmVersion,
+                Config.ContentVersion);
+        WreckObjectIdentity objectIdentity =
+            new WreckObjectIdentity(
+                generatorId,
+                logicalKey,
+                structuralFingerprint);
+        WreckCanonicalIdentity canonicalIdentity =
+            new WreckCanonicalIdentity(
+                worldIdentity,
+                objectIdentity);
+        InstanceId instanceId =
+            InstanceId.FromCanonicalIdentity(canonicalIdentity);
+        return _identityRegistry.Register(
+            logicalKey,
+            canonicalIdentity,
+            instanceId);
+    }
+
     /// <summary>Adds a successfully placed object and rejects duplicate instance IDs or invalid grid footprints.</summary>
     public bool TryAddGeneratedObject(GeneratedObject generatedObject)
     {
@@ -134,9 +165,8 @@ public sealed class WreckGenerationContext
 
         for (int i = 0; i < _generatedObjects.Count; i++)
         {
-            if (StringComparer.Ordinal.Equals(
-                    _generatedObjects[i].InstanceId,
-                    generatedObject.InstanceId))
+            if (_generatedObjects[i].InstanceId ==
+                generatedObject.InstanceId)
             {
                 return false;
             }

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-[CreateAssetMenu(fileName = "ModuleDefinition", menuName = "AlienSalvager/PWG/Definitions/Module")]
+[CreateAssetMenu(fileName = "ModuleDefinition", menuName = "SpaceScavenger/PWG/Definitions/Module")]
 public sealed class ModuleDefinitionSO : ScriptableObject
 {
     [SerializeField] private string id;

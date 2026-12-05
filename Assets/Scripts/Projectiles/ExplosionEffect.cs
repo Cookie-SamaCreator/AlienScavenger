@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>Projectile effect asset for configuring an explosion at an impact point.</summary>
-[CreateAssetMenu(fileName = "ExplosionEffect", menuName = "AlienSalvager/Projectiles/Effects/Explosion")]
+[CreateAssetMenu(fileName = "ExplosionEffect", menuName = "SpaceScavenger/Projectiles/Effects/Explosion")]
 public class ExplosionEffect : ProjectileEffect
 {
     [SerializeField] private LayerMask affectedLayers = ~0;

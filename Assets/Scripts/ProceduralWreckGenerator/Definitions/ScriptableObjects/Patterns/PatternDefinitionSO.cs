@@ -14,7 +14,7 @@ public sealed class PatternCellData
 }
 
 /// <summary>Editable source asset for a predefined logical pattern.</summary>
-[CreateAssetMenu(fileName = "PatternDefinition", menuName = "AlienSalvager/PWG/Definitions/Pattern")]
+[CreateAssetMenu(fileName = "PatternDefinition", menuName = "SpaceScavenger/PWG/Definitions/Pattern")]
 public sealed class PatternDefinitionSO : ScriptableObject
 {
     [SerializeField] private string id;

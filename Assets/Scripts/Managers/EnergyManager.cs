@@ -19,6 +19,32 @@ public class EnergyManager : Singleton<EnergyManager>
     public int CurrentEnergy => currentEnergy;
     public int SecondsUntilNextRecharge => GetSecondsUntilNextRecharge(DateTime.UtcNow.Ticks);
 
+    public int GetAvailableEnergy()
+    {
+        if (!EnsureInitialized())
+            return 0;
+
+        ApplyPendingRecharge();
+        return currentEnergy;
+    }
+
+    public bool CanAfford(int amount)
+    {
+        if (!EnsureInitialized())
+            return false;
+
+        if (amount < 0)
+        {
+            Debug.LogError(
+                "[EnergyManager] Energy cost cannot be negative.",
+                this);
+            return false;
+        }
+
+        ApplyPendingRecharge();
+        return currentEnergy >= amount;
+    }
+
     private void OnEnable()
     {
         SceneManager.sceneLoaded += OnSceneLoaded;
@@ -82,18 +108,34 @@ public class EnergyManager : Singleton<EnergyManager>
 
     public bool TrySpendEnergy()
     {
+        return TrySpendEnergy(1);
+    }
+
+    public bool TrySpendEnergy(int amount)
+    {
         if (!EnsureInitialized())
         {
             return false;
         }
 
+        if (amount < 0)
+        {
+            Debug.LogError(
+                "[EnergyManager] Energy cost cannot be negative.",
+                this);
+            return false;
+        }
+
         ApplyPendingRecharge();
-        if (currentEnergy <= 0)
+        if (currentEnergy < amount)
         {
             return false;
         }
 
-        currentEnergy--;
+        if (amount == 0)
+            return true;
+
+        currentEnergy -= amount;
         if (currentEnergy < currentMaxEnergy && nextRechargeUtcTicks <= 0)
         {
             nextRechargeUtcTicks = GetNextRechargeUtcTicks(DateTime.UtcNow.Ticks);

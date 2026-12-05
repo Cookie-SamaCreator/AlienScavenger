@@ -53,7 +53,6 @@ public class UIMainMenuSceneReferences : MonoBehaviour
     }
 
     [Header("Buttons")]
-    [SerializeField] private Button playGameButton;
     [SerializeField] private Button shopButton;
     [SerializeField] private Button settingsButton;
     [SerializeField] private Button quitButton;
@@ -64,12 +63,11 @@ public class UIMainMenuSceneReferences : MonoBehaviour
     [SerializeField] private GameObject settingsPanel;
     [SerializeField] private SettingsUIController settingsController;
     [Header("Additional Panel Button Bindings")]
-    [SerializeField] private List<PanelButtonBinding> panelButtonBindings = new List<PanelButtonBinding>();
+    [SerializeField] private List<PanelButtonBinding> panelButtonBindings = new();
 
     [Header("Credits")]
     [SerializeField] private TMP_Text creditsText;
 
-    public Button PlayGameButton => playGameButton;
     public Button ShopButton => shopButton;
     public Button SettingsButton => settingsButton;
     public Button QuitButton => quitButton;

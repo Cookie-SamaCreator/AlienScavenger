@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>Editable source asset for one logical structural element.</summary>
-[CreateAssetMenu(fileName = "StructuralElementDefinition", menuName = "AlienSalvager/PWG/Definitions/Structural Element")]
+[CreateAssetMenu(fileName = "StructuralElementDefinition", menuName = "SpaceScavenger/PWG/Definitions/Structural Element")]
 public sealed class StructuralElementDefinitionSO : ScriptableObject
 {
     [SerializeField] private string id;

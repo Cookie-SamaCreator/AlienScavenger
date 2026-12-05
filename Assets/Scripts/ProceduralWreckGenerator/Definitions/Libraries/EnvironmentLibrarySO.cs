@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-[CreateAssetMenu(fileName = "EnvironmentLibrary", menuName = "AlienSalvager/PWG/Libraries/Environments")]
+[CreateAssetMenu(fileName = "EnvironmentLibrary", menuName = "SpaceScavenger/PWG/Libraries/Environments")]
 public sealed class EnvironmentLibrarySO : ScriptableObject
 {
     [SerializeField] private string id;

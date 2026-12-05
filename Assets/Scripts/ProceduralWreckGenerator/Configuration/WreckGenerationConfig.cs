@@ -1,8 +1,17 @@
 using System;
+using System.Text;
 
 public sealed class WreckGenerationConfig
 {
+    public const string DefaultConfigId = "wreck-config";
+    public const string DefaultGeneratorAlgorithmVersion = "1";
+    public const string DefaultContentVersion = "1";
+
     public int Seed { get; }
+
+    public string ConfigId { get; }
+    public string GeneratorAlgorithmVersion { get; }
+    public string ContentVersion { get; }
 
     public GridSize GridSize { get; }
 
@@ -24,12 +33,44 @@ public sealed class WreckGenerationConfig
         EnvironmentType environment,
         bool generateDamage = true,
         float damageIntensity = 0.25f)
+        : this(
+            seed,
+            gridSize,
+            structureType,
+            civilization,
+            environment,
+            generateDamage,
+            damageIntensity,
+            DefaultConfigId,
+            DefaultGeneratorAlgorithmVersion,
+            DefaultContentVersion)
+    {
+    }
+
+    public WreckGenerationConfig(
+        int seed,
+        GridSize gridSize,
+        StructureType structureType,
+        CivilizationType civilization,
+        EnvironmentType environment,
+        bool generateDamage,
+        float damageIntensity,
+        string configId,
+        string generatorAlgorithmVersion,
+        string contentVersion)
     {
         ValidateGridSize(gridSize);
         ValidateEnum(structureType, nameof(structureType));
         ValidateEnum(civilization, nameof(civilization));
         ValidateEnum(environment, nameof(environment));
         ValidateDamageIntensity(damageIntensity);
+        ConfigId = NormalizeIdentityVersion(configId, nameof(configId));
+        GeneratorAlgorithmVersion = NormalizeIdentityVersion(
+            generatorAlgorithmVersion,
+            nameof(generatorAlgorithmVersion));
+        ContentVersion = NormalizeIdentityVersion(
+            contentVersion,
+            nameof(contentVersion));
 
         Seed = seed;
         GridSize = gridSize;
@@ -75,5 +116,16 @@ public sealed class WreckGenerationConfig
                 nameof(intensity),
                 "Damage intensity must be between 0 and 1.");
         }
+    }
+
+    private static string NormalizeIdentityVersion(
+        string value,
+        string parameterName)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            throw new ArgumentException(
+                "Identity version is required.",
+                parameterName);
+        return value.Trim().Normalize(NormalizationForm.FormC);
     }
 }

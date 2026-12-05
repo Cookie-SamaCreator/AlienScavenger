@@ -18,6 +18,11 @@ public sealed class WreckEnvironmentData
 
     public IReadOnlyList<GeneratedObject> Obstacles => _readOnlyObstacles;
 
+    public void ClearEnvironment()
+    {
+        _obstacles.Clear();
+    }
+
     public bool TryAddObstacle(GeneratedObject obstacle)
     {
         if (obstacle == null)
@@ -28,7 +33,7 @@ public sealed class WreckEnvironmentData
 
         for (int i = 0; i < _obstacles.Count; i++)
         {
-            if (StringComparer.Ordinal.Equals(_obstacles[i].InstanceId, obstacle.InstanceId))
+            if (_obstacles[i].InstanceId == obstacle.InstanceId)
                 return false;
         }
 

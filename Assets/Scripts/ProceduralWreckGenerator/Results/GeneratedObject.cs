@@ -9,7 +9,7 @@ public sealed class GeneratedObject
     #region Properties
 
     /// <summary>Unique identifier for this generated instance.</summary>
-    public string InstanceId { get; }
+    public InstanceId InstanceId { get; }
 
     /// <summary>Identifier of the object definition used to create this instance.</summary>
     public string DefinitionId { get; }
@@ -38,6 +38,11 @@ public sealed class GeneratedObject
             ? new GridSize(Footprint.Value.Height, Footprint.Value.Width)
             : Footprint;
 
+    /// <summary>
+    /// Optional explicit local spatial position for placements that do not use the wreck grid.
+    /// </summary>
+    public WreckLocalPosition? LocalPosition { get; }
+
     #endregion
 
     #region Construction
@@ -51,14 +56,37 @@ public sealed class GeneratedObject
     /// <exception cref="ArgumentException">Thrown when an identifier is blank or the footprint is invalid.</exception>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when the position is negative or rotation is not a quarter-turn.</exception>
     public GeneratedObject(
-        string instanceId,
+        InstanceId instanceId,
         string definitionId,
         GridCoordinates position,
         GridSize? footprint,
         int rotation = 0,
         bool occupiesGrid = true)
+        : this(instanceId, definitionId, position, footprint, null, rotation, occupiesGrid)
     {
-        if (string.IsNullOrWhiteSpace(instanceId))
+    }
+
+    public GeneratedObject(
+        InstanceId instanceId,
+        string definitionId,
+        WreckLocalPosition localPosition,
+        GridSize? footprint,
+        int rotation = 0)
+        : this(instanceId, definitionId, new GridCoordinates(0, 0), footprint,
+            localPosition, rotation, false)
+    {
+    }
+
+    private GeneratedObject(
+        InstanceId instanceId,
+        string definitionId,
+        GridCoordinates position,
+        GridSize? footprint,
+        WreckLocalPosition? localPosition,
+        int rotation,
+        bool occupiesGrid)
+    {
+        if (!instanceId.IsValid)
             throw new ArgumentException(
                 "Instance ID cannot be null, empty, or whitespace.",
                 nameof(instanceId));
@@ -100,17 +128,18 @@ public sealed class GeneratedObject
                 "Rotation must be 0, 90, 180, or 270 degrees.");
         }
 
-        InstanceId = instanceId.Trim();
+        InstanceId = instanceId;
         DefinitionId = definitionId.Trim();
         Position = position;
         Footprint = footprint;
         OccupiesGrid = occupiesGrid;
         Rotation = normalizedRotation;
+        LocalPosition = localPosition;
     }
 
     /// <summary>Creates an object placed independently of wreck-grid cells.</summary>
     public static GeneratedObject CreateFloating(
-        string instanceId,
+        InstanceId instanceId,
         string definitionId,
         GridCoordinates position)
     {
@@ -123,9 +152,24 @@ public sealed class GeneratedObject
             false);
     }
 
+    public static GeneratedObject CreateFloating(
+        InstanceId instanceId,
+        string definitionId,
+        WreckLocalPosition position,
+        GridSize? footprint = null,
+        int rotation = 0)
+    {
+        return new GeneratedObject(
+            instanceId,
+            definitionId,
+            position,
+            footprint,
+            rotation);
+    }
+
     /// <summary>Creates an environmental placement outside the structural wreck grid.</summary>
     public static GeneratedObject CreateEnvironmental(
-        string instanceId,
+        InstanceId instanceId,
         string definitionId,
         GridCoordinates position,
         GridSize? footprint = null,
@@ -138,6 +182,21 @@ public sealed class GeneratedObject
             footprint,
             rotation,
             false);
+    }
+
+    public static GeneratedObject CreateEnvironmental(
+        InstanceId instanceId,
+        string definitionId,
+        WreckLocalPosition position,
+        GridSize? footprint = null,
+        int rotation = 0)
+    {
+        return new GeneratedObject(
+            instanceId,
+            definitionId,
+            position,
+            footprint,
+            rotation);
     }
 
     #endregion

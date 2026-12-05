@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-[CreateAssetMenu(fileName = "EnvironmentElementDefinition", menuName = "AlienSalvager/PWG/Definitions/Environment Element")]
+[CreateAssetMenu(fileName = "EnvironmentElementDefinition", menuName = "SpaceScavenger/PWG/Definitions/Environment Element")]
 public sealed class EnvironmentElementDefinitionSO : ScriptableObject
 {
     [SerializeField] private string id;
@@ -10,7 +10,6 @@ public sealed class EnvironmentElementDefinitionSO : ScriptableObject
     [SerializeField] private bool hasFootprint;
     [SerializeField] private Vector2Int footprint = new Vector2Int(1, 1);
     [SerializeField] private float selectionWeight = 1f;
-    [SerializeField] private bool isDestructible;
     [SerializeField] private List<string> tags = new List<string>();
 
     public string Id => id;
@@ -19,7 +18,6 @@ public sealed class EnvironmentElementDefinitionSO : ScriptableObject
     public bool HasFootprint => hasFootprint;
     public Vector2Int Footprint => footprint;
     public float SelectionWeight => selectionWeight;
-    public bool IsDestructible => isDestructible;
     public IReadOnlyList<string> Tags => tags;
 
     public EnvironmentElementDefinition ToRuntime()
@@ -30,6 +28,6 @@ public sealed class EnvironmentElementDefinitionSO : ScriptableObject
 
         return new EnvironmentElementDefinition(
             id, displayName, category, runtimeFootprint,
-            selectionWeight, isDestructible, tags);
+            selectionWeight, tags);
     }
 }

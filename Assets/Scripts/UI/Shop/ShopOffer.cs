@@ -8,7 +8,7 @@ public enum ShopCategory
     Resources
 }
 
-[CreateAssetMenu(fileName = "ShopOffer", menuName = "AlienSalvager/Shop/Shop Offer")]
+[CreateAssetMenu(fileName = "ShopOffer", menuName = "SpaceScavenger/Shop/Shop Offer")]
 public sealed class ShopOffer : ScriptableObject
 {
     [SerializeField] private ShopCategory shopCategory;

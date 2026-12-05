@@ -1,4 +1,5 @@
 
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using UnityEngine;
@@ -6,7 +7,7 @@ using UnityEngine;
 /// <summary>Stores the configurable presentation, physics, collision, and effect data for a projectile.</summary>
 [CreateAssetMenu(
     fileName = "NewProjectile",
-    menuName = "AlienSalvager/Projectiles/Projectile Data"
+    menuName = "SpaceScavenger/Projectiles/Projectile Data"
 )]
 public sealed class ProjectileData : ScriptableObject
 {
@@ -15,6 +16,9 @@ public sealed class ProjectileData : ScriptableObject
     // --------------------------------------------------
 
     [Header("Identification")]
+
+    [SerializeField, HideInInspector]
+    private string projectileId = "";
 
     [SerializeField]
     private string displayName;
@@ -98,6 +102,7 @@ public sealed class ProjectileData : ScriptableObject
     // PUBLIC ACCESSORS
     // --------------------------------------------------
 
+    public string ProjectileId => projectileId;
     public string DisplayName => displayName;
     public string Description => description;
     public Sprite ProjectileIcon => projectileIcon;
@@ -127,6 +132,23 @@ public sealed class ProjectileData : ScriptableObject
 
             return readOnlyEffects;
         }
+    }
+
+    private void OnValidate()
+    {
+#if UNITY_EDITOR
+        string assetPath = UnityEditor.AssetDatabase.GetAssetPath(this);
+        if (!string.IsNullOrEmpty(assetPath))
+        {
+            string assetGuid =
+                UnityEditor.AssetDatabase.AssetPathToGUID(assetPath);
+            if (!string.IsNullOrEmpty(assetGuid))
+                projectileId = assetGuid;
+        }
+#endif
+
+        if (string.IsNullOrWhiteSpace(projectileId))
+            projectileId = Guid.NewGuid().ToString("N");
     }
 
     /// <summary>Stores the radius, force, and damage associated with an explosion.</summary>

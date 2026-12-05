@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-[CreateAssetMenu(fileName = "ResourceData", menuName = "AlienSalvager/Resources/ResourceData")]
+[CreateAssetMenu(fileName = "ResourceData", menuName = "SpaceScavenger/Resources/ResourceData")]
 public class ResourceData : ScriptableObject
 {
     [SerializeField, HideInInspector] private string resourceId = string.Empty;

@@ -117,7 +117,7 @@ public sealed class WreckGenerationResult
         WreckGrid grid,
         IReadOnlyList<GeneratedObject> generatedObjects)
     {
-        HashSet<string> instanceIds = new(StringComparer.Ordinal);
+        HashSet<InstanceId> instanceIds = new();
 
         for (int i = 0; i < generatedObjects.Count; i++)
         {
@@ -130,7 +130,7 @@ public sealed class WreckGenerationResult
                     nameof(generatedObjects));
             }
 
-            if (string.IsNullOrWhiteSpace(generatedObject.InstanceId))
+            if (!generatedObject.InstanceId.IsValid)
             {
                 throw new ArgumentException(
                     "Generated objects must have a non-empty instance ID.",
@@ -177,7 +177,7 @@ public sealed class WreckGenerationResult
                     nameof(environmentObjects));
             }
 
-            if (string.IsNullOrWhiteSpace(environmentObject.InstanceId))
+            if (!environmentObject.InstanceId.IsValid)
             {
                 throw new ArgumentException(
                     "Environment objects must have a non-empty instance ID.",
@@ -204,7 +204,7 @@ public sealed class WreckGenerationResult
         IReadOnlyList<GeneratedObject> generatedObjects,
         IReadOnlyList<GeneratedObject> environmentObjects)
     {
-        HashSet<string> instanceIds = new(StringComparer.Ordinal);
+        HashSet<InstanceId> instanceIds = new();
 
         for (int i = 0; i < generatedObjects.Count; i++)
         {

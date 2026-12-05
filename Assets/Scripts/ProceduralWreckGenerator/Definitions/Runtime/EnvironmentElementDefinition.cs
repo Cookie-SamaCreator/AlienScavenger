@@ -9,7 +9,6 @@ public sealed class EnvironmentElementDefinition
     public EnvironmentElementCategory Category { get; }
     public GridSize? Footprint { get; }
     public float SelectionWeight { get; }
-    public bool IsDestructible { get; }
     public TagCollection Tags { get; }
 
     public EnvironmentElementDefinition(
@@ -18,7 +17,6 @@ public sealed class EnvironmentElementDefinition
         EnvironmentElementCategory category,
         GridSize? footprint,
         float selectionWeight,
-        bool isDestructible,
         IEnumerable<string> tags)
     {
         Id = MaterialDefinition.ValidateId(id);
@@ -35,7 +33,6 @@ public sealed class EnvironmentElementDefinition
         Category = category;
         Footprint = footprint;
         SelectionWeight = selectionWeight;
-        IsDestructible = isDestructible;
         Tags = new TagCollection(tags ?? Array.Empty<string>());
     }
 }

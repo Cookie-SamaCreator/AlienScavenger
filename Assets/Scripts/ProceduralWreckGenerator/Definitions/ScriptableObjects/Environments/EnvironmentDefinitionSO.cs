@@ -24,7 +24,7 @@ public sealed class DeepSpaceSettingsData
     [SerializeField, Range(0f, 1f)] public float elementDistribution;
 }
 
-[CreateAssetMenu(fileName = "EnvironmentDefinition", menuName = "AlienSalvager/PWG/Definitions/Environment")]
+[CreateAssetMenu(fileName = "EnvironmentDefinition", menuName = "SpaceScavenger/PWG/Definitions/Environment")]
 public sealed class EnvironmentDefinitionSO : ScriptableObject
 {
     [SerializeField] private string id;

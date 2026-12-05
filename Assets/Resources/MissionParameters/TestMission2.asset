@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f76855de28c14b8e82e7d787c1a6d2fc, type: 3}
+  m_Name: TestMission2
+  m_EditorClassIdentifier: Assembly-CSharp::MissionParameters
+  missionId: fc98be5eadf8f9e469129b07d3a1b22b
+  displayName: Test Mission 2
+  description: This is a test 2
+  missionIcon: {fileID: 0}
+  seed: 12345
+  useRandomSeed: 1
+  gridWidth: 16
+  gridHeight: 10
+  randomizeStructureType: 0
+  structureType: 0
+  randomizeCivilization: 0
+  civilization: 0
+  randomizeEnvironment: 0
+  environment: 0
+  maxPayloadSize: 15
+  generateDamage: 0
+  damageIntensity: 0
+  randomizeDifficulty: 0
+  difficulty: 2
+  energyCost: 8

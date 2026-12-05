@@ -1,5 +1,55 @@
 using UnityEngine;
 
+public sealed class WreckLootDrop : MonoBehaviour
+{
+    private ResourceData resource;
+    private int amount;
+    private bool collected;
+
+    public static WreckLootDrop Create(
+        Vector3 position,
+        ResourceData resource,
+        int amount)
+    {
+        if (resource == null || amount <= 0)
+            return null;
+
+        GameObject root = new GameObject("Loot_" + resource.name);
+        root.transform.position = position;
+
+        SpriteRenderer spriteRenderer = root.AddComponent<SpriteRenderer>();
+        spriteRenderer.sprite = resource.resourceIcon;
+        spriteRenderer.sortingOrder = 5;
+
+        CircleCollider2D collider = root.AddComponent<CircleCollider2D>();
+        collider.isTrigger = true;
+        collider.radius = 0.35f;
+
+        Rigidbody2D rigidbody = root.AddComponent<Rigidbody2D>();
+        rigidbody.gravityScale = 0f;
+        rigidbody.linearDamping = 1f;
+
+        WreckLootDrop drop = root.AddComponent<WreckLootDrop>();
+        drop.resource = resource;
+        drop.amount = amount;
+        return drop;
+    }
+
+    private void OnTriggerEnter2D(Collider2D other)
+    {
+        if (collected)
+            return;
+
+        RewardCollector collector = RewardCollector.Instance;
+        if (collector != null &&
+            collector.CollectResource(resource, amount))
+        {
+            collected = true;
+            Destroy(gameObject);
+        }
+    }
+}
+
 [RequireComponent(typeof(Rigidbody2D))]
 public class Destructible : MonoBehaviour
 {
@@ -9,8 +59,21 @@ public class Destructible : MonoBehaviour
     [SerializeField] private bool salvageable;
     [SerializeField] private ResourceTable resourceTable;
     private Rigidbody2D rb;
+    private bool destructionProcessed;
+    private WreckGameplayWorld gameplayWorld;
+    private InstanceId? wreckInstanceId;
 
     public bool Salvageable => salvageable;
+
+    public void InitializeWreck(
+        WreckGameplayWorld world,
+        InstanceId instanceId,
+        ResourceTable lootTable)
+    {
+        gameplayWorld = world;
+        wreckInstanceId = instanceId;
+        resourceTable = lootTable;
+    }
 
     protected virtual void Awake()
     {
@@ -44,6 +107,8 @@ public class Destructible : MonoBehaviour
         bool fromExplosion = false,
         Vector2 impactMomentum = default)
     {
+        if (destructionProcessed)
+            return false;
         if (health <= 0f || damage <= 0f || !CanTakeDamage(fromExplosion))
         {
             return false;
@@ -55,6 +120,10 @@ public class Destructible : MonoBehaviour
         }
 
         health -= damage;
+        if (wreckInstanceId.HasValue && gameplayWorld != null)
+        {
+            gameplayWorld.TakeDamage(wreckInstanceId.Value, damage);
+        }
         if (health > 0f)
         {
             return false;
@@ -72,13 +141,23 @@ public class Destructible : MonoBehaviour
     /// <summary>Destroys this object when health reaches zero; subclasses can provide a death effect.</summary>
     protected virtual void OnHealthDepleted(Vector2 impactMomentum)
     {
+        if (destructionProcessed)
+            return;
+        destructionProcessed = true;
         GenerateAndAddLoot(1f);
+        if (wreckInstanceId.HasValue && gameplayWorld != null &&
+            gameplayWorld.TryGetEntity(wreckInstanceId.Value, out WreckGameplayEntity entity))
+        {
+            entity.Destroy();
+        }
         Destroy(gameObject);
     }
 
     /// <summary>Awards salvage loot and destroys the object without invoking health-depletion hooks.</summary>
     public bool Salvage(float amountMultiplier)
     {
+        if (destructionProcessed)
+            return false;
         if (!salvageable)
         {
             return false;
@@ -90,7 +169,13 @@ public class Destructible : MonoBehaviour
             return false;
         }
 
+        destructionProcessed = true;
         GenerateAndAddLoot(amountMultiplier);
+        if (wreckInstanceId.HasValue && gameplayWorld != null &&
+            gameplayWorld.TryGetEntity(wreckInstanceId.Value, out WreckGameplayEntity entity))
+        {
+            entity.Destroy();
+        }
         Destroy(gameObject);
         return true;
     }
@@ -124,7 +209,10 @@ public class Destructible : MonoBehaviour
             {
                 if (entry != null && entry.Data != null && entry.Amount > 0)
                 {
-                    rewardCollector.CollectResource(entry.Data, entry.Amount);
+                    WreckLootDrop.Create(
+                        transform.position,
+                        entry.Data,
+                        entry.Amount);
                 }
             }
         }

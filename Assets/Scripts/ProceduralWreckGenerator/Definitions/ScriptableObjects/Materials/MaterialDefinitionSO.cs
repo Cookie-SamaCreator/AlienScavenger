@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>Editable source asset for one runtime material definition.</summary>
-[CreateAssetMenu(fileName = "MaterialDefinition", menuName = "AlienSalvager/PWG/Definitions/Material")]
+[CreateAssetMenu(fileName = "MaterialDefinition", menuName = "SpaceScavenger/PWG/Definitions/Material")]
 public sealed class MaterialDefinitionSO : ScriptableObject
 {
     [SerializeField] private string id;

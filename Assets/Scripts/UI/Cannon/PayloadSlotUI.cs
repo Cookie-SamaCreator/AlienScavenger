@@ -1,41 +1,33 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using static Cannon;
 
-/// <summary>Displays one projectile type's ammunition and handles its selection button.</summary>
+/// <summary>Displays one active mission projectile and requests its selection from MissionManager.</summary>
 public class PayloadSlotUI : MonoBehaviour
 {
     [SerializeField] private Image projectileImage;
     [SerializeField] private TMP_Text projectileCountText;
     [SerializeField] private Button selectButton;
 
-    private PayloadEntry currentPayload;
+    private ProjectileData currentProjectile;
     private Color buttonGraphicColor;
     private Color selectedButtonColor;
-
-    public PayloadEntry Payload => currentPayload;
 
     private void OnEnable()
     {
         if (selectButton != null)
-        {
             selectButton.onClick.AddListener(OnSelectButtonClicked);
-        }
     }
 
     private void OnDisable()
     {
         if (selectButton != null)
-        {
             selectButton.onClick.RemoveListener(OnSelectButtonClicked);
-        }
     }
 
-    /// <summary>Assigns the payload represented by this slot.</summary>
-    public void Initialize(PayloadEntry payload)
+    public void Initialize(MissionPayloadItem payload)
     {
-        currentPayload = payload;
+        currentProjectile = payload.ProjectileData;
 
         if (selectButton != null)
         {
@@ -47,32 +39,29 @@ public class PayloadSlotUI : MonoBehaviour
             }
         }
 
-        UpdateUI(false);
+        UpdateUI(payload);
     }
 
-    /// <summary>Refreshes the slot's count, availability, and selected appearance.</summary>
-    public void Refresh(bool isSelected)
+    public void Refresh(MissionPayloadItem payload)
     {
-        UpdateUI(isSelected);
+        currentProjectile = payload.ProjectileData;
+        UpdateUI(payload);
     }
 
-    private void UpdateUI(bool isSelected)
+    private void UpdateUI(MissionPayloadItem payload)
     {
-        ProjectileData projectileData = currentPayload?.ProjectileData;
-        bool hasAmmo = currentPayload != null
-            && currentPayload.Amount > 0
-            && projectileData != null;
+        bool hasAmmo = payload.Amount > 0 && currentProjectile != null;
 
         if (projectileImage != null)
         {
-            projectileImage.sprite = projectileData != null ? projectileData.ProjectileIcon : null;
+            projectileImage.sprite = currentProjectile != null
+                ? currentProjectile.ProjectileIcon
+                : null;
             projectileImage.color = hasAmmo ? Color.white : Color.gray;
         }
 
         if (projectileCountText != null)
-        {
-            projectileCountText.SetText("{0}", currentPayload != null ? currentPayload.Amount : 0);
-        }
+            projectileCountText.SetText("{0}", payload.Amount);
 
         if (selectButton != null)
         {
@@ -80,7 +69,7 @@ public class PayloadSlotUI : MonoBehaviour
             if (selectButton.targetGraphic != null)
             {
                 selectButton.targetGraphic.color = hasAmmo
-                    ? isSelected ? selectedButtonColor : buttonGraphicColor
+                    ? payload.IsSelected ? selectedButtonColor : buttonGraphicColor
                     : Color.gray;
             }
         }
@@ -88,14 +77,19 @@ public class PayloadSlotUI : MonoBehaviour
 
     private void OnSelectButtonClicked()
     {
-        if (currentPayload != null && currentPayload.Amount > 0)
+        if (currentProjectile == null)
+            return;
+
+        MissionManager missionManager = MissionManager.Instance;
+        if (missionManager == null)
         {
-            Cannon cannon = Cannon.Instance;
-            if (cannon != null)
-            {
-                cannon.SelectPayload(currentPayload);
-            }
+            Debug.LogError("[PayloadSlotUI] Cannot select ammunition without a MissionManager.", this);
+            return;
         }
+
+        if (!missionManager.SelectPayload(currentProjectile))
+            Debug.LogWarning(
+                $"[PayloadSlotUI] '{currentProjectile.name}' is not available in the active mission payload.",
+                this);
     }
-    
 }

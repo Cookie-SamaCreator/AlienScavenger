@@ -14,7 +14,7 @@ public sealed class EnvironmentGenerationResult
             throw new ArgumentNullException(nameof(objects));
 
         List<GeneratedObject> copy = new(objects);
-        HashSet<string> instanceIds = new(StringComparer.Ordinal);
+        HashSet<InstanceId> instanceIds = new();
         for (int i = 0; i < copy.Count; i++)
         {
             if (copy[i] == null)

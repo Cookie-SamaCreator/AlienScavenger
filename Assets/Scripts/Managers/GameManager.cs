@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using static Cannon;
@@ -7,7 +9,6 @@ public class GameManager : Singleton<GameManager>
 {
     #region Constants and state
 
-    private const string GAME_SCENE_STRING = "Game_Scene";
     private const string MAIN_MENU_SCENE_STRING = "MainMenu_Scene";
     private int credits;
     private DataManager dataManager;
@@ -16,7 +17,13 @@ public class GameManager : Singleton<GameManager>
     private bool payloadInitialized;
     private bool resourcesInitialized;
     private bool gameInitialized;
+    private bool payloadProfilesInitialized;
+    private bool unlockedProjectilesInitialized;
     private Difficulty currentDifficulty = Difficulty.Normal;
+    private int maxPayloadSize = 5;
+    private bool usePayloadProfiles;
+    private List<PayloadProfile> payloadProfiles = new();
+    private List<ProjectileData> unlockedProjectiles = new();
 
     #endregion
 
@@ -27,6 +34,8 @@ public class GameManager : Singleton<GameManager>
 
     public int Credits => credits;
     public Difficulty CurrentDifficulty => currentDifficulty;
+    public int MaxPayloadSize => Mathf.Max(1, maxPayloadSize);
+    public bool UsePayloadProfiles => usePayloadProfiles;
 
     #endregion
 
@@ -48,11 +57,11 @@ public class GameManager : Singleton<GameManager>
         RefreshCreditsDisplay();
     }
 
-    public void InitializeGame()
+    public bool InitializeGame()
     {
         if (gameInitialized)
         {
-            return;
+            return true;
         }
 
         if (dataManager == null)
@@ -63,7 +72,7 @@ public class GameManager : Singleton<GameManager>
         if (dataManager == null)
         {
             Debug.LogError("[GameManager] Cannot initialize because no DataManager is available.", this);
-            return;
+            return false;
         }
 
         dataManager.Load();
@@ -76,26 +85,36 @@ public class GameManager : Singleton<GameManager>
         PlayerResources = saveData != null && saveData.HasResourceData
             ? RestoreResources(saveData)
             : CopyResources(dataManager.StartingResources);
+        maxPayloadSize = saveData != null && saveData.HasMaxPayloadSize
+            ? Mathf.Max(1, saveData.MaxPayloadSize)
+            : dataManager.StartingMaxPayloadSize;
+        payloadProfiles = RestorePayloadProfiles(saveData);
+        unlockedProjectiles = RestoreUnlockedProjectiles(saveData);
+        usePayloadProfiles = saveData == null
+            || !saveData.HasPayloadProfileSettings
+            || saveData.UsePayloadProfiles;
         payloadInitialized = true;
         resourcesInitialized = true;
+        payloadProfilesInitialized = true;
         gameInitialized = true;
 
-        if (saveData != null && (!saveData.HasPayloadData || !saveData.HasResourceData))
+        if (saveData != null
+            && (!saveData.HasPayloadData
+                || !saveData.HasResourceData
+                || !saveData.HasMaxPayloadSize
+                || !saveData.HasPayloadProfileSettings
+                || !saveData.HasUnlockedProjectileData))
         {
             SaveProgress();
         }
 
         RefreshCreditsDisplay();
+        return true;
     }
 
     private bool EnsureGameInitialized()
     {
-        if (!gameInitialized)
-        {
-            InitializeGame();
-        }
-
-        return gameInitialized;
+        return InitializeGame();
     }
 
     #endregion
@@ -173,6 +192,8 @@ public class GameManager : Singleton<GameManager>
         {
             case ShopCategory.Ammo:
                 offerAdded = AddPayloadEntry(offer.ProjectileData, offer.Amount, false) == offer.Amount;
+                if (offerAdded)
+                    AddUnlockedProjectile(offer.ProjectileData);
                 break;
             case ShopCategory.Resources:
                 offerAdded = AddResource(offer.ResourceData, offer.Amount, false);
@@ -407,7 +428,6 @@ public class GameManager : Singleton<GameManager>
         }
 
         SaveProgress(save);
-        RefreshPayloadDisplay();
         return amountAdded;
     }
 
@@ -436,13 +456,424 @@ public class GameManager : Singleton<GameManager>
         return amount <= maxCapacity - existingAmount;
     }
 
-    private void RefreshPayloadDisplay()
+    #endregion
+
+    #region Payload capacity and profiles
+
+    public ProjectileData[] GetUnlockedProjectiles()
     {
-        Cannon cannon = Cannon.Instance;
-        if (cannon != null)
+        if (!EnsureGameInitialized())
+            return Array.Empty<ProjectileData>();
+
+        return unlockedProjectiles.ToArray();
+    }
+
+    public bool IsProjectileUnlocked(ProjectileData projectileData)
+    {
+        if (projectileData == null || !EnsureGameInitialized())
+            return false;
+
+        return unlockedProjectiles.Any(
+            unlocked => unlocked == projectileData
+                || (!string.IsNullOrWhiteSpace(projectileData.ProjectileId)
+                    && StringComparer.OrdinalIgnoreCase.Equals(
+                        unlocked.ProjectileId,
+                        projectileData.ProjectileId)));
+    }
+
+    public bool TryUnlockProjectile(ProjectileData projectileData, bool save = true)
+    {
+        if (projectileData == null)
         {
-            cannon.RefreshPayload();
+            Debug.LogError("[GameManager] Cannot unlock a projectile without ProjectileData.", this);
+            return false;
         }
+
+        if (!EnsureGameInitialized())
+            return false;
+
+        if (IsProjectileUnlocked(projectileData))
+            return true;
+
+        if (!AddUnlockedProjectile(projectileData))
+            return false;
+
+        if (!save || SaveProgress())
+            return true;
+
+        unlockedProjectiles.Remove(projectileData);
+        SaveProgress(false);
+        return false;
+    }
+
+    public int GetPlayerPayloadAmount(ProjectileData projectileData)
+    {
+        if (projectileData == null || !EnsureGameInitialized())
+            return 0;
+
+        long total = 0;
+        foreach (PayloadEntry entry in PlayerPayload)
+        {
+            if (entry != null && entry.ProjectileData == projectileData)
+                total += Mathf.Max(0, entry.Amount);
+        }
+
+        return (int)Math.Min(int.MaxValue, total);
+    }
+
+    public PayloadLoadoutEntry[] GetPlayerPayloadSnapshot()
+    {
+        if (!EnsureGameInitialized())
+            return Array.Empty<PayloadLoadoutEntry>();
+
+        List<PayloadLoadoutEntry> snapshot = new(PlayerPayload.Count);
+        HashSet<ProjectileData> addedProjectiles = new();
+        foreach (PayloadEntry entry in PlayerPayload)
+        {
+            if (entry == null
+                || entry.ProjectileData == null
+                || !addedProjectiles.Add(entry.ProjectileData))
+                continue;
+
+            int amount = GetPlayerPayloadAmount(entry.ProjectileData);
+            if (amount > 0)
+                snapshot.Add(new PayloadLoadoutEntry(entry.ProjectileData, amount));
+        }
+
+        return snapshot.ToArray();
+    }
+
+    public bool TryConsumePlayerPayload(ProjectileData projectileData)
+    {
+        if (projectileData == null || !EnsureGameInitialized() || !payloadInitialized)
+            return false;
+
+        for (int i = 0; i < PlayerPayload.Count; i++)
+        {
+            PayloadEntry entry = PlayerPayload[i];
+            if (entry == null || entry.ProjectileData != projectileData || entry.Amount <= 0)
+                continue;
+
+            PlayerPayload[i] = new PayloadEntry(projectileData, entry.Amount - 1);
+            if (SaveProgress())
+                return true;
+
+            PlayerPayload[i] = entry;
+            SaveProgress(false);
+            return false;
+        }
+
+        Debug.LogWarning(
+            $"[GameManager] Cannot consume '{projectileData.name}': no ammunition remains in the player inventory.",
+            this);
+        return false;
+    }
+
+    public bool TryUpgradeMaxPayloadSize(int amount)
+    {
+        if (!EnsureGameInitialized() || amount <= 0)
+        {
+            if (amount <= 0)
+                Debug.LogWarning("[GameManager] Payload capacity upgrade must be positive.", this);
+            return false;
+        }
+
+        if (amount > int.MaxValue - maxPayloadSize)
+        {
+            Debug.LogError("[GameManager] Payload capacity upgrade exceeds the supported limit.", this);
+            return false;
+        }
+
+        int previousCapacity = maxPayloadSize;
+        maxPayloadSize += amount;
+        if (SaveProgress())
+            return true;
+
+        maxPayloadSize = previousCapacity;
+        SaveProgress(false);
+        return false;
+    }
+
+    public PayloadProfile[] GetPayloadProfiles()
+    {
+        if (!EnsureGameInitialized())
+            return Array.Empty<PayloadProfile>();
+
+        PayloadProfile[] copies = new PayloadProfile[payloadProfiles.Count];
+        for (int i = 0; i < payloadProfiles.Count; i++)
+            copies[i] = payloadProfiles[i].Copy();
+        return copies;
+    }
+
+    public bool TrySetUsePayloadProfiles(bool enabled)
+    {
+        if (!EnsureGameInitialized())
+            return false;
+
+        bool previousValue = usePayloadProfiles;
+        usePayloadProfiles = enabled;
+        if (SaveProgress())
+            return true;
+
+        usePayloadProfiles = previousValue;
+        SaveProgress(false);
+        return false;
+    }
+
+    public bool TrySavePayloadProfile(PayloadProfile profile)
+    {
+        if (profile == null || !EnsureGameInitialized())
+            return false;
+
+        PayloadProfile copy = profile.Copy();
+        if (string.IsNullOrWhiteSpace(copy.ProfileName))
+        {
+            Debug.LogError("[GameManager] A payload profile must have a name.", this);
+            return false;
+        }
+        copy.ProfileName = copy.ProfileName.Trim();
+
+        if (!TryValidateProfile(copy))
+            return false;
+
+        if (string.IsNullOrWhiteSpace(copy.ProfileId))
+            copy.ProfileId = Guid.NewGuid().ToString("N");
+        else
+            copy.ProfileId = copy.ProfileId.Trim();
+
+        int existingIndex = payloadProfiles.FindIndex(
+            item => StringComparer.Ordinal.Equals(item.ProfileId, copy.ProfileId));
+        List<PayloadProfile> previousProfiles = CopyProfiles(payloadProfiles);
+        if (copy.IsFavorite)
+        {
+            foreach (PayloadProfile existing in payloadProfiles)
+                existing.IsFavorite = false;
+        }
+
+        if (existingIndex >= 0)
+            payloadProfiles[existingIndex] = copy;
+        else
+            payloadProfiles.Add(copy);
+
+        if (SaveProgress())
+        {
+            payloadProfilesInitialized = true;
+            return true;
+        }
+
+        payloadProfiles = previousProfiles;
+        SaveProgress(false);
+        return false;
+    }
+
+    public bool TryDeletePayloadProfile(string profileId)
+    {
+        if (!EnsureGameInitialized() || string.IsNullOrWhiteSpace(profileId))
+            return false;
+
+        int index = payloadProfiles.FindIndex(
+            profile => StringComparer.Ordinal.Equals(profile.ProfileId, profileId));
+        if (index < 0)
+        {
+            Debug.LogWarning(
+                $"[GameManager] Payload profile '{profileId}' could not be found.",
+                this);
+            return false;
+        }
+
+        List<PayloadProfile> previousProfiles = CopyProfiles(payloadProfiles);
+        bool previousSetting = usePayloadProfiles;
+        bool removedFavorite = payloadProfiles[index].IsFavorite;
+        payloadProfiles.RemoveAt(index);
+        if (removedFavorite && payloadProfiles.Count > 0)
+            payloadProfiles[0].IsFavorite = true;
+        if (payloadProfiles.Count == 0)
+            usePayloadProfiles = false;
+
+        if (SaveProgress())
+            return true;
+
+        payloadProfiles = previousProfiles;
+        usePayloadProfiles = previousSetting;
+        SaveProgress(false);
+        return false;
+    }
+
+    public bool TryCreateLoadout(
+        PayloadProfile profile,
+        out PayloadLoadoutEntry[] loadout)
+    {
+        loadout = Array.Empty<PayloadLoadoutEntry>();
+        if (profile == null || profile.Entries == null || profile.Entries.Count == 0)
+            return false;
+
+        List<PayloadLoadoutEntry> resolved = new(profile.Entries.Count);
+        foreach (PayloadProfileEntry entry in profile.Entries)
+        {
+            if (entry == null || entry.ProjectileData == null || entry.Amount <= 0)
+            {
+                Debug.LogError(
+                    $"[GameManager] Payload profile '{profile.ProfileName}' has an unresolved or invalid projectile entry.",
+                    this);
+                return false;
+            }
+
+            resolved.Add(new PayloadLoadoutEntry(entry.ProjectileData, entry.Amount));
+        }
+
+        loadout = resolved.ToArray();
+        return true;
+    }
+
+    public bool TryPlayMission(
+        MissionParameters parameters,
+        PayloadProfile profile)
+    {
+        if (parameters == null)
+        {
+            Debug.LogError(
+                "[GameManager] Cannot launch a mission without MissionParameters.",
+                this);
+            return false;
+        }
+
+        if (!TryCreateLoadout(profile, out PayloadLoadoutEntry[] loadout))
+        {
+            Debug.LogError(
+                "[GameManager] Cannot launch the mission with the selected payload profile.",
+                this);
+            return false;
+        }
+
+        return TryPlayMission(parameters, loadout, profile);
+    }
+
+    public PayloadLoadoutEntry[] CreateDefaultLoadout(int maximumShots)
+    {
+        if (!EnsureGameInitialized() || maximumShots <= 0)
+            return Array.Empty<PayloadLoadoutEntry>();
+
+        int remaining = Mathf.Min(MaxPayloadSize, maximumShots);
+        List<PayloadLoadoutEntry> loadout = new();
+        HashSet<ProjectileData> addedProjectiles = new();
+        foreach (PayloadEntry entry in PlayerPayload)
+        {
+            if (remaining <= 0)
+                break;
+            if (entry == null
+                || entry.ProjectileData == null
+                || entry.Amount <= 0
+                || !addedProjectiles.Add(entry.ProjectileData))
+                continue;
+
+            int amount = Mathf.Min(
+                GetPlayerPayloadAmount(entry.ProjectileData),
+                remaining);
+            loadout.Add(new PayloadLoadoutEntry(entry.ProjectileData, amount));
+            remaining -= amount;
+        }
+
+        return loadout.ToArray();
+    }
+
+    private bool TryValidateProfile(PayloadProfile profile)
+    {
+        if (!Enum.IsDefined(
+                typeof(PayloadProfileStructureFilter),
+                profile.StructureFilter)
+            || !Enum.IsDefined(
+                typeof(PayloadProfileCivilizationFilter),
+                profile.CivilizationFilter)
+            || !Enum.IsDefined(
+                typeof(PayloadProfileEnvironmentFilter),
+                profile.EnvironmentFilter)
+            || !Enum.IsDefined(
+                typeof(PayloadProfileDifficultyFilter),
+                profile.DifficultyFilter))
+        {
+            Debug.LogError(
+                $"[GameManager] Payload profile '{profile.ProfileName}' has an invalid filter value.",
+                this);
+            return false;
+        }
+
+        if (profile.Entries == null || profile.Entries.Count == 0)
+        {
+            Debug.LogError("[GameManager] A payload profile must contain at least one projectile.", this);
+            return false;
+        }
+
+        long totalShots = 0;
+        HashSet<ProjectileData> projectiles = new();
+        foreach (PayloadProfileEntry entry in profile.Entries)
+        {
+            if (entry == null || entry.ProjectileData == null || entry.Amount <= 0)
+            {
+                Debug.LogError(
+                    $"[GameManager] Payload profile '{profile.ProfileName}' contains an invalid entry.",
+                    this);
+                return false;
+            }
+
+            if (!projectiles.Add(entry.ProjectileData))
+            {
+                Debug.LogError(
+                    $"[GameManager] Payload profile '{profile.ProfileName}' contains the same projectile more than once.",
+                    this);
+                return false;
+            }
+
+            if (string.IsNullOrWhiteSpace(entry.ProjectileData.ProjectileId))
+            {
+                Debug.LogError(
+                    $"[GameManager] Projectile '{entry.ProjectileData.name}' has no stable ID.",
+                    this);
+                return false;
+            }
+
+            if (entry.Amount > entry.ProjectileData.MaxCapacity)
+            {
+                Debug.LogError(
+                    $"[GameManager] The amount of '{entry.ProjectileData.name}' exceeds its per-projectile capacity.",
+                    this);
+                return false;
+            }
+
+            if (!IsProjectileUnlocked(entry.ProjectileData))
+            {
+                Debug.LogError(
+                    $"[GameManager] Projectile '{entry.ProjectileData.name}' in profile '{profile.ProfileName}' is not unlocked.",
+                    this);
+                return false;
+            }
+
+            totalShots += entry.Amount;
+            if (totalShots > MaxPayloadSize)
+            {
+                Debug.LogError(
+                    $"[GameManager] Payload profile '{profile.ProfileName}' exceeds the player's payload capacity of {MaxPayloadSize}.",
+                    this);
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static List<PayloadProfile> CopyProfiles(
+        IEnumerable<PayloadProfile> source)
+    {
+        List<PayloadProfile> copies = new();
+        if (source == null)
+            return copies;
+
+        foreach (PayloadProfile profile in source)
+        {
+            if (profile != null)
+                copies.Add(profile.Copy());
+        }
+
+        return copies;
     }
 
     #endregion
@@ -453,6 +884,9 @@ public class GameManager : Singleton<GameManager>
     {
         SaveData saveData = dataManager.GetSaveData();
         credits = saveData != null ? Mathf.Max(0, saveData.PlayerCredits) : 0;
+        maxPayloadSize = saveData != null && saveData.HasMaxPayloadSize
+            ? Mathf.Max(1, saveData.MaxPayloadSize)
+            : dataManager.StartingMaxPayloadSize;
         PlayerPayload.Clear();
         if (saveData != null && saveData.HasPayloadData)
         {
@@ -461,18 +895,24 @@ public class GameManager : Singleton<GameManager>
         PlayerResources = saveData != null && saveData.HasResourceData
             ? RestoreResources(saveData)
             : CopyResources(dataManager.StartingResources);
+        payloadProfiles = RestorePayloadProfiles(saveData);
+        unlockedProjectiles = RestoreUnlockedProjectiles(saveData);
+        usePayloadProfiles = saveData == null
+            || !saveData.HasPayloadProfileSettings
+            || saveData.UsePayloadProfiles;
 
         payloadInitialized = true;
         resourcesInitialized = true;
+        payloadProfilesInitialized = true;
+        unlockedProjectilesInitialized = true;
         gameInitialized = true;
 
         RefreshCreditsDisplay();
-        RefreshPayloadDisplay();
     }
 
     private List<PayloadEntry> RestorePayload(SaveData saveData)
     {
-        if (saveData.payloadEntries == null || dataManager.StartingPayload == null)
+        if (saveData.payloadEntries == null)
         {
             return new List<PayloadEntry>();
         }
@@ -485,24 +925,156 @@ public class GameManager : Singleton<GameManager>
                 continue;
             }
 
-            PayloadEntry startingEntry = dataManager.StartingPayload.Find(
-                entry => entry != null
-                    && entry.ProjectileData != null
-                    && entry.ProjectileData.name == savedEntry.ProjectileId);
-
-            if (startingEntry == null)
+            ProjectileData projectileData = dataManager.FindProjectileData(
+                savedEntry.ProjectileId,
+                savedEntry.ProjectileName);
+            if (projectileData == null)
             {
                 Debug.LogWarning(
-                    $"[GameManager] Saved projectile '{savedEntry.ProjectileId}' is not configured in the starting payload and will be skipped.",
+                    $"[GameManager] Saved projectile '{savedEntry.ProjectileName ?? savedEntry.ProjectileId}' could not be found in the projectile catalog and will be skipped.",
                     this);
                 continue;
             }
 
             restoredPayload.Add(
-                new PayloadEntry(startingEntry.ProjectileData, Mathf.Max(0, savedEntry.Amount)));
+                new PayloadEntry(projectileData, Mathf.Max(0, savedEntry.Amount)));
         }
 
         return restoredPayload;
+    }
+
+    private List<PayloadProfile> RestorePayloadProfiles(SaveData saveData)
+    {
+        List<PayloadProfile> restoredProfiles = new();
+        if (saveData == null || saveData.payloadProfiles == null)
+            return restoredProfiles;
+
+        bool favoriteProfileFound = false;
+        foreach (PayloadProfile savedProfile in saveData.payloadProfiles)
+        {
+            if (savedProfile == null)
+                continue;
+
+            PayloadProfile profile = savedProfile.Copy();
+            if (string.IsNullOrWhiteSpace(profile.ProfileId))
+                profile.ProfileId = Guid.NewGuid().ToString("N");
+            if (profile.Entries == null)
+                profile.Entries = new List<PayloadProfileEntry>();
+
+            for (int i = profile.Entries.Count - 1; i >= 0; i--)
+            {
+                PayloadProfileEntry entry = profile.Entries[i];
+                if (entry == null)
+                {
+                    profile.Entries.RemoveAt(i);
+                    continue;
+                }
+
+                ProjectileData data = dataManager.FindProjectileData(
+                    entry.ProjectileId,
+                    entry.ProjectileName);
+                entry.Resolve(data);
+                if (data == null)
+                {
+                    Debug.LogWarning(
+                        $"[GameManager] Projectile '{entry.ProjectileName ?? entry.ProjectileId}' in profile '{profile.ProfileName}' could not be resolved.",
+                        this);
+                }
+            }
+
+            if (profile.IsFavorite && favoriteProfileFound)
+                profile.IsFavorite = false;
+            else if (profile.IsFavorite)
+                favoriteProfileFound = true;
+
+            restoredProfiles.Add(profile);
+        }
+
+        return restoredProfiles;
+    }
+
+    private List<ProjectileData> RestoreUnlockedProjectiles(SaveData saveData)
+    {
+        List<ProjectileData> restored = new();
+        if (dataManager.StartingUnlockedProjectiles != null)
+        {
+            foreach (ProjectileData projectile in dataManager.StartingUnlockedProjectiles)
+                AddUnlockedProjectile(restored, projectile);
+        }
+
+        if (saveData != null && saveData.HasUnlockedProjectileData)
+        {
+            if (saveData.unlockedProjectileEntries != null)
+            {
+                foreach (SavedProjectileEntry savedProjectile in saveData.unlockedProjectileEntries)
+                {
+                    if (savedProjectile == null)
+                        continue;
+
+                    ProjectileData projectile = dataManager.FindProjectileData(
+                        savedProjectile.ProjectileId,
+                        savedProjectile.ProjectileName);
+                    if (projectile == null)
+                    {
+                        Debug.LogWarning(
+                            $"[GameManager] Unlocked projectile '{savedProjectile.ProjectileName ?? savedProjectile.ProjectileId}' could not be resolved.",
+                            this);
+                        continue;
+                    }
+
+                    AddUnlockedProjectile(restored, projectile);
+                }
+            }
+        }
+        else
+        {
+            foreach (PayloadEntry entry in PlayerPayload)
+            {
+                if (entry != null && entry.Amount > 0)
+                    AddUnlockedProjectile(restored, entry.ProjectileData);
+            }
+
+            foreach (PayloadProfile profile in payloadProfiles)
+            {
+                if (profile == null || profile.Entries == null)
+                    continue;
+
+                foreach (PayloadProfileEntry entry in profile.Entries)
+                {
+                    if (entry != null)
+                        AddUnlockedProjectile(restored, entry.ProjectileData);
+                }
+            }
+        }
+
+        unlockedProjectilesInitialized = true;
+        return restored;
+    }
+
+    private bool AddUnlockedProjectile(ProjectileData projectileData)
+    {
+        return AddUnlockedProjectile(unlockedProjectiles, projectileData);
+    }
+
+    private static bool AddUnlockedProjectile(
+        List<ProjectileData> destination,
+        ProjectileData projectileData)
+    {
+        if (destination == null
+            || projectileData == null
+            || string.IsNullOrWhiteSpace(projectileData.ProjectileId))
+            return false;
+
+        bool alreadyUnlocked = destination.Any(
+            unlocked => unlocked == projectileData
+                || StringComparer.OrdinalIgnoreCase.Equals(
+                    unlocked.ProjectileId,
+                    projectileData.ProjectileId));
+        if (alreadyUnlocked)
+            return false;
+
+        destination.Add(projectileData);
+        return true;
     }
 
     private List<ResourceInventoryEntry> RestoreResources(SaveData saveData)
@@ -579,12 +1151,12 @@ public class GameManager : Singleton<GameManager>
 
     #region Persistence
 
-    public void SaveProgress(bool writeToDisk = true)
+    public bool SaveProgress(bool writeToDisk = true)
     {
         if (dataManager == null)
         {
             Debug.LogError("[GameManager] Cannot save progress because no DataManager is available.", this);
-            return;
+            return false;
         }
 
         SaveData saveData = dataManager.GetSaveData() ?? new SaveData();
@@ -600,7 +1172,8 @@ public class GameManager : Singleton<GameManager>
                 {
                     saveData.payloadEntries.Add(new SavedPayloadEntry
                     {
-                        ProjectileId = entry.ProjectileData.name,
+                        ProjectileId = entry.ProjectileData.ProjectileId,
+                        ProjectileName = entry.ProjectileData.name,
                         Amount = entry.Amount
                     });
                 }
@@ -625,7 +1198,33 @@ public class GameManager : Singleton<GameManager>
             }
         }
 
-        dataManager.Save(saveData, writeToDisk);
+        if (payloadProfilesInitialized)
+        {
+            saveData.HasMaxPayloadSize = true;
+            saveData.MaxPayloadSize = MaxPayloadSize;
+            saveData.HasPayloadProfileSettings = true;
+            saveData.UsePayloadProfiles = usePayloadProfiles;
+            saveData.payloadProfiles = CopyProfiles(payloadProfiles);
+        }
+
+        if (unlockedProjectilesInitialized)
+        {
+            saveData.HasUnlockedProjectileData = true;
+            saveData.unlockedProjectileEntries = new List<SavedProjectileEntry>();
+            foreach (ProjectileData projectile in unlockedProjectiles)
+            {
+                if (projectile == null)
+                    continue;
+
+                saveData.unlockedProjectileEntries.Add(new SavedProjectileEntry
+                {
+                    ProjectileId = projectile.ProjectileId,
+                    ProjectileName = projectile.name
+                });
+            }
+        }
+
+        return dataManager.TrySave(saveData, writeToDisk);
     }
 
     #endregion
@@ -642,18 +1241,60 @@ public class GameManager : Singleton<GameManager>
         LoadMainMenu();
     }
 
-    public void PlayGame()
+    public bool TryPlayMission(
+        MissionParameters parameters,
+        IReadOnlyList<PayloadLoadoutEntry> loadout)
     {
-        LoadGame();
+        return TryPlayMission(parameters, loadout, null);
     }
 
-    public void LoadGame()
+    private bool TryPlayMission(
+        MissionParameters parameters,
+        IReadOnlyList<PayloadLoadoutEntry> loadout,
+        PayloadProfile payloadProfile)
     {
-        SceneManager.LoadScene(GAME_SCENE_STRING); 
+        if (parameters == null)
+        {
+            Debug.LogError(
+                "[GameManager] Cannot launch a mission without MissionParameters.",
+                this);
+            return false;
+        }
+
+        MissionManager missionManager = MissionManager.Instance;
+        if (missionManager == null)
+        {
+            Debug.LogError(
+                "[GameManager] Cannot start a mission because no MissionManager is available.",
+                this);
+            return false;
+        }
+
+        if (!missionManager.TryPrepareMission(
+                parameters,
+                loadout,
+                payloadProfile,
+                out string error))
+        {
+            Debug.LogWarning(
+                "[GameManager] Mission launch cancelled: " + error,
+                this);
+            return false;
+        }
+
+        if (!missionManager.TryLaunchPreparedMission(out error))
+        {
+            missionManager.CancelMissionPreparation();
+            Debug.LogWarning("[GameManager] Mission launch cancelled: " + error, this);
+            return false;
+        }
+
+        return true;
     }
 
     public void LoadMainMenu()
     {
+        MissionManager.Instance?.ClearMission(false);
         SceneManager.LoadScene(MAIN_MENU_SCENE_STRING);
     }
 

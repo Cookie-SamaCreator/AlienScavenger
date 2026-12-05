@@ -1,6 +1,6 @@
 using UnityEngine;
 
-[CreateAssetMenu(fileName = "WreckPattern", menuName = "AlienSalvager/PWG/WreckPatten")]
+[CreateAssetMenu(fileName = "WreckPattern", menuName = "SpaceScavenger/PWG/WreckPatten")]
 public class WreckPatternDefinition : ScriptableObject
 {
     public string PatternId;

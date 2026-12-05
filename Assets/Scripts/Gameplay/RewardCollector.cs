@@ -153,11 +153,20 @@ public class RewardCollector : Singleton<RewardCollector>
 
     private void CloseRewardPanel()
     {
+        MissionManager missionManager = MissionManager.Instance;
+        if (missionManager == null)
+        {
+            Debug.LogError(
+                "[RewardCollector] Cannot return to the Main Menu because no MissionManager is available.",
+                this);
+            return;
+        }
+
         if (rewardPanel != null)
         {
             rewardPanel.SetActive(false);
         }
 
-        GameManager.Instance.LoadMainMenu();
+        missionManager.ReturnToMainMenu();
     }
 }

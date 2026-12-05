@@ -2,6 +2,7 @@ public class HumanCivilizationModule : ICivilizationModule
 {
     public void Apply(WreckGenerationContext context)
     {
-        throw new System.NotImplementedException();
+        if (context == null)
+            throw new System.ArgumentNullException(nameof(context));
     }
 }

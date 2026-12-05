@@ -3,7 +3,6 @@ using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
-using static Cannon;
 
 /// <summary>Coordinates scene-specific UI and keeps its displayed state current.</summary>
 public class UIManager : Singleton<UIManager>
@@ -38,11 +37,6 @@ public class UIManager : Singleton<UIManager>
     private void Start()
     {
         RefreshSceneReferences();
-    }
-
-    private void Update()
-    {
-        RefreshPlayButtonState();
     }
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
@@ -97,6 +91,8 @@ public class UIManager : Singleton<UIManager>
 
         BindCreditsDisplay(gameSceneReferences.CreditsText);
         RefreshResourcesDisplay();
+        if (gameSceneReferences.PayloadUI != null)
+            gameSceneReferences.PayloadUI.Initialize();
     }
 
     private void BindGameSceneButtonListeners()
@@ -161,20 +157,9 @@ public class UIManager : Singleton<UIManager>
             : gameSceneReferences.MoveButtonSprite;
     }
 
-    /// <summary>Creates the UI slots for the cannon's available payloads.</summary>
-    public void InitializeCannonUI(PayloadEntry[] payloads)
-    {
-        if (gameSceneReferences == null || gameSceneReferences.PayloadUI == null)
-        {
-            return;
-        }
-
-        gameSceneReferences.PayloadUI.Initialize(payloads);
-    }
-
     /// <summary>Refreshes the cannon-related UI using the current gameplay state.</summary>
     public void RefreshCannonUI(
-        PayloadEntry selectedPayload,
+        bool hasPayload,
         bool isCharging,
         bool isShotDelayActive,
         float chargeRatio,
@@ -185,12 +170,6 @@ public class UIManager : Singleton<UIManager>
             return;
         }
 
-        if (gameSceneReferences.PayloadUI != null)
-        {
-            gameSceneReferences.PayloadUI.Refresh(selectedPayload);
-        }
-
-        bool hasPayload = selectedPayload != null;
         if (gameSceneReferences.MoveRotateButton != null)
         {
             gameSceneReferences.MoveRotateButton.interactable = hasPayload
@@ -363,12 +342,10 @@ public class UIManager : Singleton<UIManager>
 
         BindMainMenuSceneButtonListeners();
         BindCreditsDisplay(mainMenuSceneReferences.CreditsText);
-        RefreshPlayButtonState();
     }
 
     private void BindMainMenuSceneButtonListeners()
     {
-        AddButtonListener(mainMenuSceneReferences.PlayGameButton, HandlePlayButton);
         AddButtonListener(mainMenuSceneReferences.QuitButton, QuitGame);
     }
 
@@ -379,50 +356,7 @@ public class UIManager : Singleton<UIManager>
             return;
         }
 
-        RemoveButtonListener(mainMenuSceneReferences.PlayGameButton, HandlePlayButton);
         RemoveButtonListener(mainMenuSceneReferences.QuitButton, QuitGame);
-    }
-
-    private void HandlePlayButton()
-    {
-        GameManager gameManager = GameManager.Instance;
-        if (gameManager == null)
-        {
-            Debug.LogError("[UIManager] Cannot start the game because no GameManager is available.", this);
-            return;
-        }
-
-        EnergyManager energyManager = EnergyManager.Instance;
-        if (energyManager == null)
-        {
-            Debug.LogError("[UIManager] Cannot start the game because no EnergyManager is available.", this);
-            return;
-        }
-
-        if (!energyManager.TrySpendEnergy())
-        {
-            RefreshPlayButtonState();
-            return;
-        }
-
-        RefreshPlayButtonState();
-        gameManager.PlayGame();
-    }
-
-    private void RefreshPlayButtonState()
-    {
-        if (mainMenuSceneReferences == null || mainMenuSceneReferences.PlayGameButton == null)
-        {
-            return;
-        }
-
-        EnergyManager energyManager = EnergyManager.Instance;
-        bool canPlay = energyManager != null && energyManager.CurrentEnergy > 0;
-        Button playButton = mainMenuSceneReferences.PlayGameButton;
-        if (playButton.interactable != canPlay)
-        {
-            playButton.interactable = canPlay;
-        }
     }
 
     #endregion

@@ -2,7 +2,7 @@ using UnityEngine;
 
 [CreateAssetMenu(
     fileName = "DebugProjectileEffect",
-    menuName = "AlienSalvager/Projectiles/Effects/Debug"
+    menuName = "SpaceScavenger/Projectiles/Effects/Debug"
 )]
 public sealed class DebugProjectileEffect : ProjectileEffect
 {

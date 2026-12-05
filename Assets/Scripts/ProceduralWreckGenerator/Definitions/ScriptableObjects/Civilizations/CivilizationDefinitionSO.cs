@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-[CreateAssetMenu(fileName = "CivilizationDefinition", menuName = "AlienSalvager/PWG/Definitions/Civilization")]
+[CreateAssetMenu(fileName = "CivilizationDefinition", menuName = "SpaceScavenger/PWG/Definitions/Civilization")]
 public sealed class CivilizationDefinitionSO : ScriptableObject
 {
     [SerializeField] private string id;

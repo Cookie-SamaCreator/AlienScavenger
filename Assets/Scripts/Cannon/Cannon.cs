@@ -7,12 +7,12 @@ using UnityEngine.InputSystem.EnhancedTouch;
 using UnityEngine.UI;
 using EnhancedTouch = UnityEngine.InputSystem.EnhancedTouch.Touch;
 
-/// <summary>Handles cannon positioning, aiming, charge-based firing, and payload selection.</summary>
+/// <summary>Handles cannon positioning, aiming, charge-based firing, and projectile launch.</summary>
 public class Cannon : Singleton<Cannon>
 {
     #region Payload Entry
 
-    /// <summary>A projectile type and the remaining number of shots available.</summary>
+    /// <summary>Serialized player-inventory count retained for existing save and inspector data.</summary>
     [Serializable]
     public class PayloadEntry
     {
@@ -32,14 +32,6 @@ public class Cannon : Singleton<Cannon>
             this.amount = Mathf.Max(0, amount);
         }
 
-        /// <summary>Consumes one shot without allowing the stored amount to become negative.</summary>
-        public void Consume()
-        {
-            if (amount > 0)
-            {
-                amount--;
-            }
-        }
     }
 
     #endregion
@@ -63,7 +55,6 @@ public class Cannon : Singleton<Cannon>
 
     [Header("Payload")]
     [SerializeField] private ProjectileBehaviour projectilePrefab;
-    private List<PayloadEntry> payload = new();
     
     [Header("Power")]
     [SerializeField, Min(0f)] private float minimumLaunchForce = 3f;
@@ -79,7 +70,6 @@ public class Cannon : Singleton<Cannon>
     #region Runtime State
 
     private LauncherState state = LauncherState.Positioning;
-    private PayloadEntry selectedPayload;
     private bool isDragging;
     private bool isCharging;
     private bool wasShotDelayActive;
@@ -98,11 +88,13 @@ public class Cannon : Singleton<Cannon>
     private void OnEnable()
     {
         EnhancedTouchSupport.Enable();
+        SubscribeToMissionPayload();
     }
 
     private void OnDisable()
     {
         EnhancedTouchSupport.Disable();
+        UnsubscribeFromMissionPayload();
 
         isCharging = false;
         isDragging = false;
@@ -148,28 +140,22 @@ public class Cannon : Singleton<Cannon>
             Mathf.Min(minAimAngle, maxAimAngle),
             Mathf.Max(minAimAngle, maxAimAngle));
         ApplyAimAngle();
-        if (!ValidatePayload())
+        MissionManager missionManager = MissionManager.Instance;
+        if (missionManager == null)
         {
+            Debug.LogError("[Cannon] Cannot initialize without a MissionManager.", this);
             enabled = false;
             return;
         }
 
-        if (!InitializePayload())
+        if (!missionManager.HasActivePayload)
         {
+            Debug.LogError("[Cannon] No active mission payload has been prepared.", this);
             enabled = false;
             return;
         }
 
-        selectedPayload = FindFirstAvailablePayloadEntry();
-        if (UIManager.Instance != null)
-        {
-            UIManager.Instance.InitializeCannonUI(payload.ToArray());
-        }
-        else
-        {
-            Debug.LogError("[Cannon] Cannot initialize cannon UI because no UIManager is available.", this);
-        }
-
+        SubscribeToMissionPayload();
         UpdateUI();
         wasShotDelayActive = IsShotDelayActive;
         UpdateTrajectoryPreview();
@@ -201,7 +187,7 @@ public class Cannon : Singleton<Cannon>
     /// <summary>Toggles between moving the cannon and locking its position to aim.</summary>
     public void LockRotatePosition()
     {
-        if (isCharging || IsShotDelayActive || GetSelectedPayloadEntry() == null)
+        if (isCharging || IsShotDelayActive || GetSelectedProjectile() == null)
         {
             return;
         }
@@ -226,10 +212,7 @@ public class Cannon : Singleton<Cannon>
     /// <summary>Starts charging a shot and freezes cannon movement and rotation.</summary>
     public void BeginPowerCharge()
     {
-        PayloadEntry nextEntry = GetSelectedPayloadEntry();
-        if (isCharging
-            || IsShotDelayActive
-            || nextEntry == null)
+        if (isCharging || IsShotDelayActive || GetSelectedProjectile() == null)
         {
             return;
         }
@@ -252,46 +235,13 @@ public class Cannon : Singleton<Cannon>
         FireProjectile();
     }
 
-    /// <summary>Selects a payload entry that still has ammunition.</summary>
-    public void SelectPayload(PayloadEntry entry)
-    {
-        if (!HasAmmo(entry))
-        {
-            return;
-        }
-
-        selectedPayload = entry;
-        UpdateUI();
-        UpdateTrajectoryPreview();
-    }
-
-    public void RefreshPayload()
-    {
-        if (GameManager.Instance == null)
-        {
-            return;
-        }
-
-        payload = GameManager.Instance.PlayerPayload;
-        selectedPayload = FindFirstAvailablePayloadEntry();
-        outOfAmmoHandled = false;
-
-        if (UIManager.Instance != null)
-        {
-            UIManager.Instance.InitializeCannonUI(payload.ToArray());
-        }
-
-        UpdateUI();
-        UpdateTrajectoryPreview();
-    }
-
     #endregion
 
     #region Pointer Input
 
     private void UpdatePointerInput()
     {
-        if (isCharging || IsShotDelayActive || GetSelectedPayloadEntry() == null)
+        if (isCharging || IsShotDelayActive || GetSelectedProjectile() == null)
         {
             isDragging = false;
             return;
@@ -462,7 +412,7 @@ public class Cannon : Singleton<Cannon>
             return;
         }
 
-        if (isCharging || IsShotDelayActive || GetSelectedPayloadEntry() == null)
+        if (isCharging || IsShotDelayActive || GetSelectedProjectile() == null)
         {
             trajectoryPreview.Hide();
             return;
@@ -475,49 +425,45 @@ public class Cannon : Singleton<Cannon>
 
     #region Projectile and Payload
 
-    private bool InitializePayload()
+    private ProjectileData GetSelectedProjectile()
     {
-        GameManager gameManager = GameManager.Instance;
-        if (gameManager == null)
-        {
-            Debug.LogError("[Cannon] Cannot initialize payload because no GameManager is available.", this);
-            return false;
-        }
-
-        gameManager.InitializeGame();
-        payload = gameManager.PlayerPayload;
-        return true;
+        MissionManager missionManager = MissionManager.Instance;
+        return missionManager != null ? missionManager.SelectedProjectile : null;
     }
 
     private void FireProjectile()
     {
-        PayloadEntry entry = GetSelectedPayloadEntry();
-        if (entry == null)
+        ProjectileData projectileData = GetSelectedProjectile();
+        MissionManager missionManager = MissionManager.Instance;
+        if (projectileData == null || missionManager == null)
         {
             UpdateUI();
             return;
         }
 
-        Vector2 direction = GetAimDirection();
+        float chargeRatio = GetChargeRatio();
         ProjectileBehaviour projectile = Instantiate(
             projectilePrefab,
             muzzle.position,
             Quaternion.Euler(0f, 0f, aimAngle));
-
-        projectile.Initialize(entry.ProjectileData);
-        
-        float chargeRatio = GetChargeRatio();
+        projectile.Initialize(projectileData);
         float launchForce = Mathf.Lerp(minimumLaunchForce, maximumLaunchForce, chargeRatio);
-        projectile.LaunchProjectile(direction, launchForce);
-        entry.Consume();
-        GameManager.Instance.SaveProgress();
-        if (!HasAmmo(entry))
+        projectile.LaunchProjectile(GetAimDirection(), launchForce);
+
+        if (!missionManager.TryConsumeSelectedShot(
+                projectileData,
+                out ProjectileData consumedProjectile)
+            || consumedProjectile != projectileData)
         {
-            selectedPayload = FindFirstAvailablePayloadEntry();
+            Destroy(projectile.gameObject);
+            chargeTime = 0f;
+            isDragging = false;
+            UpdateUI();
+            UpdateTrajectoryPreview();
+            return;
         }
 
         nextShotTime = Time.time + minimumShotDelay;
-
         chargeTime = 0f;
         isDragging = false;
         UpdateUI();
@@ -525,49 +471,30 @@ public class Cannon : Singleton<Cannon>
         UpdateTrajectoryPreview();
     }
 
-    private PayloadEntry GetSelectedPayloadEntry()
+    private void SubscribeToMissionPayload()
     {
-        if (HasAmmo(selectedPayload))
-        {
-            return selectedPayload;
-        }
+        MissionManager missionManager = MissionManager.Instance;
+        if (missionManager == null)
+            return;
 
-        selectedPayload = FindFirstAvailablePayloadEntry();
-        return selectedPayload;
+        missionManager.PayloadChanged -= HandleMissionPayloadChanged;
+        missionManager.PayloadChanged += HandleMissionPayloadChanged;
     }
 
-    private PayloadEntry FindFirstAvailablePayloadEntry()
+    private void UnsubscribeFromMissionPayload()
     {
-        foreach (PayloadEntry entry in payload)
-        {
-            if (HasAmmo(entry))
-            {
-                return entry;
-            }
-        }
-
-        return null;
+        MissionManager missionManager = MissionManager.Instance;
+        if (missionManager != null)
+            missionManager.PayloadChanged -= HandleMissionPayloadChanged;
     }
 
-    private static bool HasAmmo(PayloadEntry entry)
+    private void HandleMissionPayloadChanged()
     {
-        return entry != null && entry.Amount > 0;
-    }
+        if (GetSelectedProjectile() != null)
+            outOfAmmoHandled = false;
 
-    private bool ValidatePayload()
-    {
-        bool isValid = true;
-        for (int i = 0; i < payload.Count; i++)
-        {
-            PayloadEntry entry = payload[i];
-            if (entry != null && entry.Amount > 0 && entry.ProjectileData == null)
-            {
-                Debug.LogError($"[BallHandler] Payload entry {i} has ammunition but no projectile data.", this);
-                isValid = false;
-            }
-        }
-
-        return isValid;
+        UpdateUI();
+        UpdateTrajectoryPreview();
     }
 
     #endregion
@@ -576,9 +503,9 @@ public class Cannon : Singleton<Cannon>
 
     private void UpdateUI()
     {
-        PayloadEntry nextEntry = GetSelectedPayloadEntry();
+        bool hasPayload = GetSelectedProjectile() != null;
 
-        if (nextEntry == null)
+        if (!hasPayload)
         {
             HandleOutOfAmmo();
         }
@@ -590,7 +517,7 @@ public class Cannon : Singleton<Cannon>
         }
 
         UIManager.Instance.RefreshCannonUI(
-            nextEntry,
+            hasPayload,
             isCharging,
             IsShotDelayActive,
             GetChargeRatio(),

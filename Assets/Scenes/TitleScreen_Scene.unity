@@ -545,7 +545,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &1165778763
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -891,20 +891,54 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DataManager
   dontDestroyOnLoad: 1
   startingCredits: 250
+  startingMaxPayloadSize: 5
   startingPayload:
   - projectileData: {fileID: 11400000, guid: cf96016d36763ea4a8647c97de2e0ba4, type: 2}
-    amount: 2
+    amount: 10
   - projectileData: {fileID: 11400000, guid: 4ff634d3f4a98e549971540e594106f5, type: 2}
-    amount: 2
+    amount: 5
   - projectileData: {fileID: 11400000, guid: 5580a4a8bd02a6e4aa7babaa1fc5d27d, type: 2}
-    amount: 2
+    amount: 5
+  startingUnlockedProjectiles:
+  - {fileID: 11400000, guid: cf96016d36763ea4a8647c97de2e0ba4, type: 2}
+  - {fileID: 11400000, guid: 5580a4a8bd02a6e4aa7babaa1fc5d27d, type: 2}
+  - {fileID: 11400000, guid: 4ff634d3f4a98e549971540e594106f5, type: 2}
   startingResources:
   - Data: {fileID: 11400000, guid: 8558eb128f54c8744af7163ec2670543, type: 2}
     Amount: 15
   - Data: {fileID: 11400000, guid: a4396298198418246a59af3de41cd743, type: 2}
     Amount: 200
   resourceCatalog: []
+  projectileCatalog: []
   shopOffersCatalog: []
+  missionParametersCatalog: []
+  autoReset: 1
+  defaultMissionIcon: {fileID: 21300000, guid: ebef09270b72ee941887b656baff9b55, type: 3}
+  defaultStructureIcon: {fileID: 21300000, guid: c2cac1c81a2e7ca45b3cf0a07b6c8664, type: 3}
+  defaultCivilizationIcon: {fileID: 21300000, guid: ebef09270b72ee941887b656baff9b55, type: 3}
+  defaultEnvironmentIcon: {fileID: 21300000, guid: 6e448f6d203085e4680feae33975f437, type: 3}
+  structureFilterIcons:
+  - Filter: 1
+    Icon: {fileID: 1249804042, guid: df9de3eba277c3642abd823843af0a20, type: 3}
+  - Filter: 1
+    Icon: {fileID: 587285740, guid: df9de3eba277c3642abd823843af0a20, type: 3}
+  civilizationFilterIcons:
+  - Filter: 1
+    Icon: {fileID: 21300000, guid: 7f80aa2b52893504995536e78e669da5, type: 3}
+  - Filter: 2
+    Icon: {fileID: 21300000, guid: d37ca3d5f5f919e46a8a3a82bc128b95, type: 3}
+  environmentFilterIcons:
+  - Filter: 1
+    Icon: {fileID: 21300000, guid: 1c055221d96d0304aa1e597aab60bb55, type: 3}
+  - Filter: 2
+    Icon: {fileID: 21300000, guid: 5314e97879d0bf942950e0785b05e9aa, type: 3}
+  difficultyFilterColors:
+  - Filter: 1
+    Color: {r: 0.075610876, g: 1, b: 0, a: 1}
+  - Filter: 2
+    Color: {r: 0, g: 0.29122734, b: 1, a: 1}
+  - Filter: 3
+    Color: {r: 1, g: 0.1000436, b: 0, a: 1}
 --- !u!4 &1507839572
 Transform:
   m_ObjectHideFlags: 0
