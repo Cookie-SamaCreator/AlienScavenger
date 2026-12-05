@@ -196,6 +196,7 @@ public sealed class MissionManager : Singleton<MissionManager>
     private CivilizationType resolvedCivilization;
     private EnvironmentType resolvedEnvironment;
     private Difficulty resolvedDifficulty;
+    private GridSize resolvedGridSize;
 
     public event Action PayloadChanged;
     public event Action MissionSelectionChanged;
@@ -710,7 +711,7 @@ public sealed class MissionManager : Singleton<MissionManager>
 
         cachedGenerationConfig = new WreckGenerationConfig(
             resolvedSeed,
-            currentParameters.GridSize,
+            resolvedGridSize,
             resolvedStructureType,
             resolvedCivilization,
             resolvedEnvironment,
@@ -824,10 +825,55 @@ public sealed class MissionManager : Singleton<MissionManager>
         resolvedDifficulty = parameters.RandomizeDifficulty
             ? PickRandomEnumValue<Difficulty>(random)
             : parameters.Difficulty;
+        resolvedGridSize = ResolveGridSize(
+            parameters,
+            resolvedDifficulty,
+            resolvedSeed);
         hasResolvedMissionValues = true;
 
         if (GameManager.Instance != null)
             GameManager.Instance.SetDifficulty(resolvedDifficulty);
+    }
+
+    private static GridSize ResolveGridSize(
+        MissionParameters parameters,
+        Difficulty difficulty,
+        int seed)
+    {
+        if (!parameters.UseDifficultySize)
+            return parameters.GridSize;
+
+        int minimumDimension;
+        int maximumDimension;
+        switch (difficulty)
+        {
+            case Difficulty.Easy:
+                minimumDimension = 10;
+                maximumDimension = 15;
+                break;
+            case Difficulty.Normal:
+                minimumDimension = 16;
+                maximumDimension = 25;
+                break;
+            case Difficulty.Hard:
+                minimumDimension = 26;
+                maximumDimension = 50;
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(
+                    nameof(difficulty),
+                    difficulty,
+                    "Unsupported mission difficulty.");
+        }
+
+        IRandomProvider random = new GenerationRandom(
+            WreckGenerationContext.DeriveSeed(
+                seed,
+                GenerationRandomStream.GridSize));
+
+        return new GridSize(
+            random.NextInt(minimumDimension, maximumDimension + 1),
+            random.NextInt(minimumDimension, maximumDimension + 1));
     }
 
     private static T PickRandomEnumValue<T>(System.Random random)

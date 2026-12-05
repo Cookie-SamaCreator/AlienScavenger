@@ -14,6 +14,7 @@ public class MissionParameters : ScriptableObject
     [Header("Generation")]
     [SerializeField] private int seed = 12345;
     [SerializeField] private bool useRandomSeed;
+    [SerializeField] private bool useDifficultySize = true;
     [SerializeField, Min(1)] private int gridWidth = 16;
     [SerializeField, Min(1)] private int gridHeight = 10;
     [SerializeField] private bool randomizeStructureType;
@@ -42,6 +43,7 @@ public class MissionParameters : ScriptableObject
     public string Description => description ?? string.Empty;
     public int Seed => seed;
     public bool UseRandomSeed => useRandomSeed;
+    public bool UseDifficultySize => useDifficultySize;
     public GridSize GridSize => new(
         Mathf.Max(1, gridWidth),
         Mathf.Max(1, gridHeight));

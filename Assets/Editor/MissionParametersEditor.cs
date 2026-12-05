@@ -20,6 +20,9 @@ public sealed class MissionParametersEditor : Editor
             serializedObject.FindProperty("displayName"));
         EditorGUILayout.PropertyField(
             serializedObject.FindProperty("description"));
+        EditorGUILayout.PropertyField(
+            serializedObject.FindProperty("missionIcon"),
+            new GUIContent("Mission Icon"));
 
         EditorGUILayout.Space();
         EditorGUILayout.LabelField("Generation", EditorStyles.boldLabel);
@@ -35,10 +38,18 @@ public sealed class MissionParametersEditor : Editor
             EditorGUILayout.PropertyField(seed);
         }
 
-        EditorGUILayout.PropertyField(
-            serializedObject.FindProperty("gridWidth"));
-        EditorGUILayout.PropertyField(
-            serializedObject.FindProperty("gridHeight"));
+        SerializedProperty useDifficultySize =
+            serializedObject.FindProperty("useDifficultySize");
+        EditorGUILayout.PropertyField(useDifficultySize);
+        using (new EditorGUI.DisabledScope(useDifficultySize.boolValue))
+        {
+            EditorGUILayout.PropertyField(
+                serializedObject.FindProperty("gridWidth"),
+                new GUIContent("Manual Grid Width"));
+            EditorGUILayout.PropertyField(
+                serializedObject.FindProperty("gridHeight"),
+                new GUIContent("Manual Grid Height"));
+        }
         DrawRandomizableField(
             "randomizeStructureType",
             "structureType");
