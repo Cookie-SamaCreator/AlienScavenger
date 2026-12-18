@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6c1733ac73f74dcaa20621e8a9c45b1a, type: 3}
+  m_Name: Test_Catalog
+  m_EditorClassIdentifier: Assembly-CSharp::WreckContentCatalogSO
+  id: test-catalog
+  displayName: Test Catalog
+  civilizationType: 0
+  environment: {fileID: 11400000, guid: ee8fe4769f07d584e9257c1cea162f72, type: 2}
+  materials:
+  - {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+  structuralElements:
+  - {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+  patterns:
+  - {fileID: 11400000, guid: b4e2f503c5a6b8b4f90cccfc69760428, type: 2}
+  modules: []
+  environmentElements: []

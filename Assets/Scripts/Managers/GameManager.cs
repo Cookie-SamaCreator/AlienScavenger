@@ -90,9 +90,9 @@ public class GameManager : Singleton<GameManager>
             : dataManager.StartingMaxPayloadSize;
         payloadProfiles = RestorePayloadProfiles(saveData);
         unlockedProjectiles = RestoreUnlockedProjectiles(saveData);
-        usePayloadProfiles = saveData == null
-            || !saveData.HasPayloadProfileSettings
-            || saveData.UsePayloadProfiles;
+        usePayloadProfiles = ShouldUsePayloadProfiles(
+            saveData,
+            payloadProfiles);
         payloadInitialized = true;
         resourcesInitialized = true;
         payloadProfilesInitialized = true;
@@ -897,9 +897,9 @@ public class GameManager : Singleton<GameManager>
             : CopyResources(dataManager.StartingResources);
         payloadProfiles = RestorePayloadProfiles(saveData);
         unlockedProjectiles = RestoreUnlockedProjectiles(saveData);
-        usePayloadProfiles = saveData == null
-            || !saveData.HasPayloadProfileSettings
-            || saveData.UsePayloadProfiles;
+        usePayloadProfiles = ShouldUsePayloadProfiles(
+            saveData,
+            payloadProfiles);
 
         payloadInitialized = true;
         resourcesInitialized = true;
@@ -991,6 +991,18 @@ public class GameManager : Singleton<GameManager>
         }
 
         return restoredProfiles;
+    }
+
+    private static bool ShouldUsePayloadProfiles(
+        SaveData saveData,
+        List<PayloadProfile> profiles)
+    {
+        if (profiles == null || profiles.Count == 0)
+            return false;
+
+        return saveData == null
+            || !saveData.HasPayloadProfileSettings
+            || saveData.UsePayloadProfiles;
     }
 
     private List<ProjectileData> RestoreUnlockedProjectiles(SaveData saveData)

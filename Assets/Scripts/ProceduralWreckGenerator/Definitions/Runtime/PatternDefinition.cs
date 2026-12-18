@@ -118,7 +118,7 @@ public sealed class PatternDefinition
             }
 
             transformed.Add(new PatternCellDefinition(
-                x, y, cell.Type, cell.MaterialId,
+                x, y, cell.Type, cell.StructuralElementId, cell.MaterialId,
                 cell.IsRequired, cell.CanBeModified));
         }
 

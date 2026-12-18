@@ -18,17 +18,18 @@ MonoBehaviour:
   missionIcon: {fileID: 0}
   seed: 12345
   useRandomSeed: 1
+  useDifficultySize: 1
   gridWidth: 16
   gridHeight: 10
-  randomizeStructureType: 0
+  randomizeStructureType: 1
   structureType: 0
-  randomizeCivilization: 0
+  randomizeCivilization: 1
   civilization: 0
-  randomizeEnvironment: 0
+  randomizeEnvironment: 1
   environment: 0
   maxPayloadSize: 15
   generateDamage: 0
   damageIntensity: 0
-  randomizeDifficulty: 0
+  randomizeDifficulty: 1
   difficulty: 2
   energyCost: 8

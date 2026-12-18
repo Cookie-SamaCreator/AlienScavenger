@@ -1,0 +1,304 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c8873e9cbbafd924ca8265adc66621dc, type: 3}
+  m_Name: HumanShipMainHull
+  m_EditorClassIdentifier: Assembly-CSharp::PatternDefinitionSO
+  id: human-ship-main-hull
+  displayName: Human Ship Main Hull
+  category: 0
+  dimensions: {x: 8, y: 6}
+  cells:
+  - x: 0
+    y: 5
+    structuralElement: {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+    type: 1
+    material: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+    isRequired: 1
+    canBeModified: 1
+  - x: 0
+    y: 4
+    structuralElement: {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+    type: 1
+    material: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+    isRequired: 1
+    canBeModified: 1
+  - x: 0
+    y: 3
+    structuralElement: {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+    type: 1
+    material: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+    isRequired: 1
+    canBeModified: 1
+  - x: 0
+    y: 2
+    structuralElement: {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+    type: 1
+    material: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+    isRequired: 1
+    canBeModified: 1
+  - x: 0
+    y: 1
+    structuralElement: {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+    type: 1
+    material: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+    isRequired: 1
+    canBeModified: 1
+  - x: 0
+    y: 0
+    structuralElement: {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+    type: 1
+    material: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+    isRequired: 1
+    canBeModified: 1
+  - x: 1
+    y: 5
+    structuralElement: {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+    type: 1
+    material: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+    isRequired: 1
+    canBeModified: 1
+  - x: 2
+    y: 5
+    structuralElement: {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+    type: 1
+    material: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+    isRequired: 1
+    canBeModified: 1
+  - x: 3
+    y: 5
+    structuralElement: {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+    type: 1
+    material: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+    isRequired: 1
+    canBeModified: 1
+  - x: 4
+    y: 5
+    structuralElement: {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+    type: 1
+    material: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+    isRequired: 1
+    canBeModified: 1
+  - x: 5
+    y: 5
+    structuralElement: {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+    type: 1
+    material: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+    isRequired: 1
+    canBeModified: 1
+  - x: 6
+    y: 5
+    structuralElement: {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+    type: 1
+    material: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+    isRequired: 1
+    canBeModified: 1
+  - x: 7
+    y: 5
+    structuralElement: {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+    type: 1
+    material: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+    isRequired: 1
+    canBeModified: 1
+  - x: 7
+    y: 4
+    structuralElement: {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+    type: 1
+    material: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+    isRequired: 1
+    canBeModified: 1
+  - x: 7
+    y: 3
+    structuralElement: {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+    type: 1
+    material: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+    isRequired: 1
+    canBeModified: 1
+  - x: 7
+    y: 2
+    structuralElement: {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+    type: 1
+    material: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+    isRequired: 1
+    canBeModified: 1
+  - x: 7
+    y: 1
+    structuralElement: {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+    type: 1
+    material: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+    isRequired: 1
+    canBeModified: 1
+  - x: 7
+    y: 0
+    structuralElement: {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+    type: 1
+    material: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+    isRequired: 1
+    canBeModified: 1
+  - x: 6
+    y: 0
+    structuralElement: {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+    type: 1
+    material: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+    isRequired: 1
+    canBeModified: 1
+  - x: 5
+    y: 0
+    structuralElement: {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+    type: 1
+    material: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+    isRequired: 1
+    canBeModified: 1
+  - x: 4
+    y: 0
+    structuralElement: {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+    type: 1
+    material: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+    isRequired: 1
+    canBeModified: 1
+  - x: 3
+    y: 0
+    structuralElement: {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+    type: 1
+    material: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+    isRequired: 1
+    canBeModified: 1
+  - x: 2
+    y: 0
+    structuralElement: {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+    type: 1
+    material: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+    isRequired: 1
+    canBeModified: 1
+  - x: 1
+    y: 0
+    structuralElement: {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+    type: 1
+    material: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+    isRequired: 1
+    canBeModified: 1
+  - x: 1
+    y: 4
+    structuralElement: {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+    type: 1
+    material: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+    isRequired: 1
+    canBeModified: 1
+  - x: 2
+    y: 4
+    structuralElement: {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+    type: 1
+    material: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+    isRequired: 1
+    canBeModified: 1
+  - x: 3
+    y: 4
+    structuralElement: {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+    type: 1
+    material: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+    isRequired: 1
+    canBeModified: 1
+  - x: 4
+    y: 4
+    structuralElement: {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+    type: 1
+    material: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+    isRequired: 1
+    canBeModified: 1
+  - x: 5
+    y: 4
+    structuralElement: {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+    type: 1
+    material: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+    isRequired: 1
+    canBeModified: 1
+  - x: 6
+    y: 4
+    structuralElement: {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+    type: 1
+    material: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+    isRequired: 1
+    canBeModified: 1
+  - x: 6
+    y: 3
+    structuralElement: {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+    type: 1
+    material: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+    isRequired: 1
+    canBeModified: 1
+  - x: 6
+    y: 2
+    structuralElement: {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+    type: 1
+    material: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+    isRequired: 1
+    canBeModified: 1
+  - x: 6
+    y: 1
+    structuralElement: {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+    type: 1
+    material: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+    isRequired: 1
+    canBeModified: 1
+  - x: 5
+    y: 1
+    structuralElement: {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+    type: 1
+    material: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+    isRequired: 1
+    canBeModified: 1
+  - x: 4
+    y: 1
+    structuralElement: {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+    type: 1
+    material: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+    isRequired: 1
+    canBeModified: 1
+  - x: 2
+    y: 1
+    structuralElement: {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+    type: 1
+    material: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+    isRequired: 1
+    canBeModified: 1
+  - x: 3
+    y: 1
+    structuralElement: {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+    type: 1
+    material: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+    isRequired: 1
+    canBeModified: 1
+  - x: 1
+    y: 1
+    structuralElement: {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+    type: 1
+    material: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+    isRequired: 1
+    canBeModified: 1
+  - x: 1
+    y: 2
+    structuralElement: {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+    type: 1
+    material: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+    isRequired: 1
+    canBeModified: 1
+  - x: 1
+    y: 3
+    structuralElement: {fileID: 11400000, guid: 431eafc123865c84ebb1920bee8483f1, type: 2}
+    type: 1
+    material: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+    isRequired: 1
+    canBeModified: 1
+  allowedRotations: 15
+  selectionWeight: 1
+  tags:
+  - human
+  - hull

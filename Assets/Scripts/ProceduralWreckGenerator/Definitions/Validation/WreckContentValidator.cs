@@ -11,7 +11,8 @@ public sealed class WreckContentValidator
         IEnumerable<StructuralElementDefinition> structuralElements,
         IEnumerable<PatternDefinition> patterns,
         IEnumerable<ModuleDefinition> modules,
-        IEnumerable<EnvironmentElementDefinition> environmentElements)
+        IEnumerable<EnvironmentElementDefinition> environmentElements,
+        bool allowEmptyModules = false)
     {
         var issues = new List<WreckContentValidationIssue>();
 
@@ -22,8 +23,8 @@ public sealed class WreckContentValidator
 
         ValidateMaterials(materials, issues);
         ValidateStructuralElements(structuralElements, materials, issues);
-        ValidatePatterns(patterns, materials, issues);
-        ValidateModules(modules, issues);
+        ValidatePatterns(patterns, materials, structuralElements, issues);
+        ValidateModules(modules, issues, allowEmptyModules);
         ValidateEnvironmentElements(environmentElements, issues);
 
         if (civilization != null)
@@ -111,10 +112,12 @@ public sealed class WreckContentValidator
     private static void ValidatePatterns(
         IEnumerable<PatternDefinition> items,
         IEnumerable<MaterialDefinition> materials,
+        IEnumerable<StructuralElementDefinition> structuralElements,
         List<WreckContentValidationIssue> issues)
     {
         var ids = new HashSet<string>(StringComparer.Ordinal);
         var materialIds = CollectMaterialIds(materials);
+        var structuralElementIds = CollectStructuralElementIds(structuralElements);
         if (items == null)
         {
             AddError(issues, "CONTENT_008", "Pattern library is empty or unavailable.", null);
@@ -151,18 +154,29 @@ public sealed class WreckContentValidator
                     AddError(issues, "CONTENT_007", "Pattern contains an invalid or empty cell type.", item.Id);
                 if (!materialIds.Contains(cell.MaterialId))
                     AddError(issues, "CONTENT_003", "Pattern cell references an unknown material.", item.Id);
+                if (!string.IsNullOrWhiteSpace(cell.StructuralElementId) &&
+                    !structuralElementIds.Contains(cell.StructuralElementId))
+                    AddError(
+                        issues,
+                        "CONTENT_003",
+                        "Pattern cell references an unknown structural element.",
+                        item.Id);
             }
         }
         if (count == 0)
             AddError(issues, "CONTENT_008", "Pattern library is empty.", null);
     }
 
-    private static void ValidateModules(IEnumerable<ModuleDefinition> items, List<WreckContentValidationIssue> issues)
+    private static void ValidateModules(
+        IEnumerable<ModuleDefinition> items,
+        List<WreckContentValidationIssue> issues,
+        bool allowEmpty)
     {
         var ids = new HashSet<string>(StringComparer.Ordinal);
         if (items == null)
         {
-            AddError(issues, "CONTENT_008", "Module library is empty or unavailable.", null);
+            if (!allowEmpty)
+                AddError(issues, "CONTENT_008", "Module library is empty or unavailable.", null);
             return;
         }
 
@@ -181,7 +195,7 @@ public sealed class WreckContentValidator
             if (float.IsNaN(item.SelectionWeight) || float.IsInfinity(item.SelectionWeight) || item.SelectionWeight <= 0f)
                 AddError(issues, "CONTENT_004", "Module selection weight must be finite and positive.", item.Id);
         }
-        if (count == 0)
+        if (count == 0 && !allowEmpty)
             AddError(issues, "CONTENT_008", "Module library is empty.", null);
     }
 
@@ -248,6 +262,19 @@ public sealed class WreckContentValidator
             foreach (MaterialDefinition material in materials)
                 if (material != null && !string.IsNullOrWhiteSpace(material.Id))
                     ids.Add(material.Id);
+        }
+        return ids;
+    }
+
+    private static HashSet<string> CollectStructuralElementIds(
+        IEnumerable<StructuralElementDefinition> structuralElements)
+    {
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        if (structuralElements != null)
+        {
+            foreach (StructuralElementDefinition element in structuralElements)
+                if (element != null && !string.IsNullOrWhiteSpace(element.Id))
+                    ids.Add(element.Id);
         }
         return ids;
     }

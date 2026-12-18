@@ -1,6 +1,5 @@
 using System;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.Tilemaps;
 
 public interface IWreckPresentationRenderer
@@ -113,26 +112,8 @@ public sealed class WreckWorldOrchestrator
 
     public sealed class WreckMissionBootstrap : MonoBehaviour
     {
-        private const string GameSceneName = "Game_Scene";
         private WreckWorldInitializationResult world;
         private Transform wreckRoot;
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        private static void InstallSceneListener()
-        {
-            SceneManager.sceneLoaded -= OnSceneLoaded;
-            SceneManager.sceneLoaded += OnSceneLoaded;
-        }
-
-        private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-        {
-            if (!StringComparer.Ordinal.Equals(scene.name, GameSceneName))
-                return;
-
-            GameObject bootstrapObject =
-                new GameObject("Wreck Mission Bootstrap");
-            bootstrapObject.AddComponent<WreckMissionBootstrap>();
-        }
 
         private void Start()
         {

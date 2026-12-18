@@ -182,6 +182,8 @@ public sealed class MissionManager : Singleton<MissionManager>
 {
     private const string MainMenuSceneName = "MainMenu_Scene";
     private const string GameSceneName = "Game_Scene";
+    private const string DifficultyGridSizeSettingsResourcePath =
+        "MissionDifficultyGridSizeSettings";
 
     private readonly List<MissionPayloadEntry> activePayload = new();
     private MissionParameters currentParameters;
@@ -197,6 +199,7 @@ public sealed class MissionManager : Singleton<MissionManager>
     private EnvironmentType resolvedEnvironment;
     private Difficulty resolvedDifficulty;
     private GridSize resolvedGridSize;
+    private PWG_Orchestrator wreckOrchestrator;
 
     public event Action PayloadChanged;
     public event Action MissionSelectionChanged;
@@ -843,28 +846,18 @@ public sealed class MissionManager : Singleton<MissionManager>
         if (!parameters.UseDifficultySize)
             return parameters.GridSize;
 
-        int minimumDimension;
-        int maximumDimension;
-        switch (difficulty)
+        MissionDifficultyGridSizeSettingsSO settings =
+            Resources.Load<MissionDifficultyGridSizeSettingsSO>(
+                DifficultyGridSizeSettingsResourcePath);
+        if (settings == null)
         {
-            case Difficulty.Easy:
-                minimumDimension = 10;
-                maximumDimension = 15;
-                break;
-            case Difficulty.Normal:
-                minimumDimension = 16;
-                maximumDimension = 25;
-                break;
-            case Difficulty.Hard:
-                minimumDimension = 26;
-                maximumDimension = 50;
-                break;
-            default:
-                throw new ArgumentOutOfRangeException(
-                    nameof(difficulty),
-                    difficulty,
-                    "Unsupported mission difficulty.");
+            throw new InvalidOperationException(
+                "[MissionManager] Could not load difficulty grid size settings. " +
+                "Ensure MissionDifficultyGridSizeSettings.asset is under " +
+                "Assets/Resources/.");
         }
+
+        DifficultyGridSizeRange range = settings.GetRange(difficulty);
 
         IRandomProvider random = new GenerationRandom(
             WreckGenerationContext.DeriveSeed(
@@ -872,8 +865,12 @@ public sealed class MissionManager : Singleton<MissionManager>
                 GenerationRandomStream.GridSize));
 
         return new GridSize(
-            random.NextInt(minimumDimension, maximumDimension + 1),
-            random.NextInt(minimumDimension, maximumDimension + 1));
+            random.NextInt(
+                range.MinimumDimension,
+                range.MaximumDimension + 1),
+            random.NextInt(
+                range.MinimumDimension,
+                range.MaximumDimension + 1));
     }
 
     private static T PickRandomEnumValue<T>(System.Random random)
@@ -887,6 +884,7 @@ public sealed class MissionManager : Singleton<MissionManager>
     {
         if (StringComparer.Ordinal.Equals(scene.name, MainMenuSceneName))
         {
+            wreckOrchestrator = null;
             ClearMission(false);
             return;
         }
@@ -896,6 +894,27 @@ public sealed class MissionManager : Singleton<MissionManager>
             selectedMissionParameters = null;
             selectedPayloadProfile = null;
             MissionSelectionChanged?.Invoke();
+
+            wreckOrchestrator = PWG_Orchestrator.Instance;
+            if (wreckOrchestrator == null)
+            {
+                Debug.LogError(
+                    "[MissionManager] Cannot generate the wreck because " +
+                    "the GameScene has no active PWG_Orchestrator.",
+                    this);
+                return;
+            }
+
+            if (currentParameters == null)
+            {
+                Debug.LogError(
+                    "[MissionManager] Cannot generate the wreck because " +
+                    "no mission parameters are loaded.",
+                    this);
+                return;
+            }
+
+            wreckOrchestrator.Generate(CreateGenerationConfig());
         }
     }
 }

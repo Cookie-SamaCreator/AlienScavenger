@@ -58,6 +58,16 @@ public enum ElementRotation
     All = Rotate0 | Rotate90 | Rotate180 | Rotate270
 }
 
+public static class ElementRotationUtility
+{
+    public static ElementRotation Normalize(ElementRotation rotations)
+    {
+        return (int)rotations == -1
+            ? ElementRotation.All
+            : rotations;
+    }
+}
+
 /// <summary>Broad pattern categories intended for V1 structure and compartment patterns.</summary>
 public enum PatternCategory
 {

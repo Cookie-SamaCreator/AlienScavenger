@@ -7,6 +7,7 @@ public sealed class ModuleDefinitionSO : ScriptableObject
     [SerializeField] private string id;
     [SerializeField] private string displayName;
     [SerializeField] private ModuleCategory category;
+    [SerializeField] private GameObject prefab;
     [SerializeField] private Vector2Int footprint = new Vector2Int(1, 1);
     [SerializeField] private float selectionWeight = 1f;
     [SerializeField] private List<string> requiredTags = new List<string>();
@@ -16,6 +17,7 @@ public sealed class ModuleDefinitionSO : ScriptableObject
     public string Id => id;
     public string DisplayName => displayName;
     public ModuleCategory Category => category;
+    public GameObject Prefab => prefab;
     public Vector2Int Footprint => footprint;
     public float SelectionWeight => selectionWeight;
     public IReadOnlyList<string> RequiredTags => requiredTags;

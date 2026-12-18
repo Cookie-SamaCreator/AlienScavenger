@@ -19,6 +19,7 @@ public sealed class MissionDetailsUI : MonoBehaviour
     [SerializeField] private Transform profilesContainer;
     [SerializeField] private LoadoutProfileUI loadoutProfilePrefab;
     [SerializeField] private TemporaryPayloadProfileEditor temporaryPayloadProfileEditor;
+    [SerializeField] private GameObject noPlayerProfilesMessage;
 
     private MissionParameters currentMission;
     private Action onClosed;
@@ -50,6 +51,8 @@ public sealed class MissionDetailsUI : MonoBehaviour
 
         payloadToggleBackground = usePlayerProfilesToggle.targetGraphic;
         usePlayerProfilesToggle.transition = Selectable.Transition.None;
+        if (noPlayerProfilesMessage != null)
+            noPlayerProfilesMessage.SetActive(false);
     }
 
     private void OnEnable()
@@ -180,10 +183,13 @@ public sealed class MissionDetailsUI : MonoBehaviour
         ClearLoadoutProfiles();
         bool usePlayerProfiles = usePlayerProfilesToggle.isOn;
         profilesContainer.gameObject.SetActive(usePlayerProfiles);
+        if (noPlayerProfilesMessage != null)
+            noPlayerProfilesMessage.SetActive(false);
         UpdatePayloadToggleColor();
         if (currentMission == null)
         {
-            temporaryPayloadProfileEditor?.Hide();
+            if (temporaryPayloadProfileEditor != null)
+                temporaryPayloadProfileEditor.Hide();
             return;
         }
 
@@ -212,12 +218,15 @@ public sealed class MissionDetailsUI : MonoBehaviour
             return;
         }
 
-        temporaryPayloadProfileEditor?.Hide();
+        if (temporaryPayloadProfileEditor != null)
+            temporaryPayloadProfileEditor.Hide();
 
         PayloadProfile[] profiles =
             missionManager.GetProfilesForMission(currentMission);
         if (profiles.Length == 0)
         {
+            if (noPlayerProfilesMessage != null)
+                noPlayerProfilesMessage.SetActive(true);
             Debug.LogWarning(
                 "[MissionDetailsUI] Payload profile mode is enabled, but no profiles are available.",
                 this);
@@ -309,6 +318,12 @@ public sealed class MissionDetailsUI : MonoBehaviour
         for (int i = profilesContainer.childCount - 1; i >= 0; i--)
         {
             GameObject child = profilesContainer.GetChild(i).gameObject;
+            if (child == noPlayerProfilesMessage)
+            {
+                child.SetActive(false);
+                continue;
+            }
+
             child.SetActive(false);
             Destroy(child);
         }

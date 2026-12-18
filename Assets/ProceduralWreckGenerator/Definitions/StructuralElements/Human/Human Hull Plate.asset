@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: acbf78471fe0d7640ab189a648ba9f75, type: 3}
+  m_Name: Human Hull Plate
+  m_EditorClassIdentifier: Assembly-CSharp::StructuralElementDefinitionSO
+  id: human-hull-plate
+  displayName: Human Hull Plate
+  category: 1
+  defaultMaterial: {fileID: 11400000, guid: 1c0a26ecbbfb355418b9ffb7474f825f, type: 2}
+  ruleTile: {fileID: 11400000, guid: 356eca181c518bb468846dedaae80059, type: 2}
+  cellType: 1
+  footprint: {x: 1, y: 1}
+  structuralStrength: 1
+  allowedRotations: -1
+  tags:
+  - human
+  - hull

@@ -3,19 +3,57 @@ public class WreckGenerator : IWreckGenerator
 {
     public WreckGenerationResult Generate(WreckGenerationConfig config)
     {
+        return Generate(config, null);
+    }
+
+    public WreckGenerationResult Generate(
+        WreckGenerationConfig config,
+        WreckContentSet content)
+    {
         if (config == null)
             throw new System.ArgumentNullException(nameof(config));
 
-        WreckGenerationContext context = new WreckGenerationContext(config);
+        ValidateContentFilters(config, content);
+        WreckGenerationContext context = new WreckGenerationContext(
+            config,
+            1_000_000,
+            null,
+            content);
 
         PrepareEnvironment(context);
         GenerateStructure(context);
-        ApplyCivilization(context);
+        context.MarkCivilizationApplied();
         PlaceObjects(context);
         ApplyDamage(context);
         FinalizeEnvironment(context);
 
         return CreateSnapshot(context);
+    }
+
+    private static void ValidateContentFilters(
+        WreckGenerationConfig config,
+        WreckContentSet content)
+    {
+        if (content == null)
+            return;
+
+        if (content.Civilization.CivilizationType != config.Civilization)
+        {
+            throw new System.InvalidOperationException(
+                "Loaded content civilization does not match generation configuration.");
+        }
+
+        if (content.Environment.EnvironmentType != config.Environment)
+        {
+            throw new System.InvalidOperationException(
+                "Loaded content environment does not match generation configuration.");
+        }
+
+        if (!content.Environment.Supports(config.StructureType))
+        {
+            throw new System.InvalidOperationException(
+                "Loaded environment does not allow the configured structure type.");
+        }
     }
 
     private static void PrepareEnvironment(WreckGenerationContext context)
@@ -26,6 +64,13 @@ public class WreckGenerator : IWreckGenerator
 
     private static void GenerateStructure(WreckGenerationContext context)
     {
+        if (context.Content != null)
+        {
+            GenerateStructureFromPatterns(context);
+            context.MarkStructureGenerated();
+            return;
+        }
+
         WreckGrid grid = context.Grid;
         IRandomProvider random = context.GetRandomStream(
             GenerationRandomStream.Structure);
@@ -64,27 +109,140 @@ public class WreckGenerator : IWreckGenerator
         context.MarkStructureGenerated();
     }
 
-    private static void ApplyCivilization(WreckGenerationContext context)
+    private static void GenerateStructureFromPatterns(
+        WreckGenerationContext context)
     {
-        if (context.Config.Civilization == CivilizationType.Human)
-            new HumanCivilizationModule().Apply(context);
-        else if (context.Config.Civilization == CivilizationType.Alien)
-            new AlienCivilizationModule().Apply(context);
-        else
+        IRandomProvider random = context.GetRandomStream(
+            GenerationRandomStream.Structure);
+        var options = new System.Collections.Generic.List<PatternOption>();
+        double totalWeight = 0d;
+
+        foreach (PatternDefinition pattern in context.Content.Patterns)
         {
-            IRandomProvider random = context.GetRandomStream(
-                GenerationRandomStream.Modules);
-            if (random.NextBool())
-                new HumanCivilizationModule().Apply(context);
-            else
-                new AlienCivilizationModule().Apply(context);
+            var patternOptions =
+                new System.Collections.Generic.List<PatternOption>();
+            AddPatternOption(
+                patternOptions,
+                pattern,
+                ElementRotation.Rotate0,
+                context.Grid.Size);
+            AddPatternOption(
+                patternOptions,
+                pattern,
+                ElementRotation.Rotate90,
+                context.Grid.Size);
+            AddPatternOption(
+                patternOptions,
+                pattern,
+                ElementRotation.Rotate180,
+                context.Grid.Size);
+            AddPatternOption(
+                patternOptions,
+                pattern,
+                ElementRotation.Rotate270,
+                context.Grid.Size);
+
+            if (patternOptions.Count == 0)
+                continue;
+
+            double rotationWeight =
+                pattern.SelectionWeight / patternOptions.Count;
+            foreach (PatternOption option in patternOptions)
+            {
+                option.Weight = rotationWeight;
+                options.Add(option);
+            }
+            totalWeight += pattern.SelectionWeight;
         }
 
-        context.MarkCivilizationApplied();
+        if (options.Count == 0)
+        {
+            throw new System.InvalidOperationException(
+                "The content catalog has no non-empty pattern that fits the generation grid.");
+        }
+
+        double selection = random.NextFloat() * totalWeight;
+        PatternOption selected = options[options.Count - 1];
+        foreach (PatternOption option in options)
+        {
+            selection -= option.Weight;
+            if (selection < 0d)
+            {
+                selected = option;
+                break;
+            }
+        }
+
+        PatternDefinition transformed =
+            selected.Pattern.Transform(selected.Rotation);
+        int originX = (context.Grid.Width - transformed.Width) / 2;
+        int originY = (context.Grid.Height - transformed.Height) / 2;
+        foreach (PatternCellDefinition cell in transformed.Cells)
+        {
+            context.Grid.SetCell(
+                new GridCoordinates(originX + cell.X, originY + cell.Y),
+                new WreckCell(
+                    cell.Type,
+                    cell.MaterialId,
+                    1f,
+                    cell.StructuralElementId));
+        }
+    }
+
+    private static void AddPatternOption(
+        System.Collections.Generic.List<PatternOption> options,
+        PatternDefinition pattern,
+        ElementRotation rotation,
+        GridSize gridSize)
+    {
+        if (pattern == null ||
+            (pattern.AllowedRotations & rotation) == ElementRotation.None)
+        {
+            return;
+        }
+
+        int width = rotation == ElementRotation.Rotate90 ||
+                    rotation == ElementRotation.Rotate270
+            ? pattern.Height
+            : pattern.Width;
+        int height = rotation == ElementRotation.Rotate90 ||
+                     rotation == ElementRotation.Rotate270
+            ? pattern.Width
+            : pattern.Height;
+        if (width > gridSize.Width ||
+            height > gridSize.Height ||
+            pattern.Cells.Count == 0)
+        {
+            return;
+        }
+
+        options.Add(new PatternOption(pattern, rotation));
+    }
+
+    private sealed class PatternOption
+    {
+        public PatternDefinition Pattern { get; }
+        public ElementRotation Rotation { get; }
+        public double Weight { get; set; }
+
+        public PatternOption(
+            PatternDefinition pattern,
+            ElementRotation rotation)
+        {
+            Pattern = pattern;
+            Rotation = rotation;
+        }
     }
 
     private static void PlaceObjects(WreckGenerationContext context)
     {
+        if (context.Content != null)
+        {
+            PlaceModules(context);
+            context.MarkObjectsPlaced();
+            return;
+        }
+
         IRandomProvider random = context.GetRandomStream(
             GenerationRandomStream.Modules);
 
@@ -99,6 +257,89 @@ public class WreckGenerator : IWreckGenerator
             random.NextInt(context.Grid.Height), 1, 1);
 
         context.MarkObjectsPlaced();
+    }
+
+    private static void PlaceModules(WreckGenerationContext context)
+    {
+        IRandomProvider random = context.GetRandomStream(
+            GenerationRandomStream.Modules);
+        bool[] reserved = new bool[checked((int)context.Grid.CellCount)];
+        var modules = new System.Collections.Generic.List<ModuleDefinition>(
+            context.Content.Modules);
+        modules.Sort((left, right) =>
+            System.StringComparer.Ordinal.Compare(left.Id, right.Id));
+
+        foreach (ModuleDefinition module in modules)
+        {
+            var candidates =
+                new System.Collections.Generic.List<GridCoordinates>();
+            for (int y = 0; y <= context.Grid.Height - module.Footprint.Height; y++)
+            {
+                for (int x = 0; x <= context.Grid.Width - module.Footprint.Width; x++)
+                {
+                    GridCoordinates position = new GridCoordinates(x, y);
+                    if (context.Grid.IsAreaEmpty(position, module.Footprint) &&
+                        IsAreaUnreserved(
+                            reserved,
+                            context.Grid.Width,
+                            position,
+                            module.Footprint))
+                    {
+                        candidates.Add(position);
+                    }
+                }
+            }
+
+            if (candidates.Count == 0)
+                continue;
+
+            GridCoordinates selected =
+                candidates[random.NextInt(candidates.Count)];
+            ReserveArea(
+                reserved,
+                context.Grid.Width,
+                selected,
+                module.Footprint);
+            InstanceId instanceId = context.CreateAndRegisterInstanceId(
+                "module",
+                module.Id + ":" + selected.X + "," + selected.Y,
+                module.Id);
+            context.TryAddGeneratedObject(new GeneratedObject(
+                instanceId,
+                module.Id,
+                selected,
+                module.Footprint));
+        }
+    }
+
+    private static bool IsAreaUnreserved(
+        bool[] reserved,
+        int gridWidth,
+        GridCoordinates origin,
+        GridSize footprint)
+    {
+        for (int y = 0; y < footprint.Height; y++)
+        {
+            for (int x = 0; x < footprint.Width; x++)
+            {
+                if (reserved[(origin.Y + y) * gridWidth + origin.X + x])
+                    return false;
+            }
+        }
+        return true;
+    }
+
+    private static void ReserveArea(
+        bool[] reserved,
+        int gridWidth,
+        GridCoordinates origin,
+        GridSize footprint)
+    {
+        for (int y = 0; y < footprint.Height; y++)
+        {
+            for (int x = 0; x < footprint.Width; x++)
+                reserved[(origin.Y + y) * gridWidth + origin.X + x] = true;
+        }
     }
 
     private static void AddObject(

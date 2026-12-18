@@ -93,6 +93,220 @@ public sealed class WreckContentLoader
         return new WreckContentLoadResult(contentSet, combinedValidation);
     }
 
+    public WreckContentLoadResult Load(WreckContentCatalogSO catalog)
+    {
+        if (catalog == null)
+            throw new ArgumentNullException(nameof(catalog));
+
+        var issues = new List<WreckContentValidationIssue>();
+        CivilizationDefinition civilization = null;
+        EnvironmentDefinition environment = null;
+        var materials = new List<MaterialDefinition>();
+        var structuralElements = new List<StructuralElementDefinition>();
+        var patterns = new List<PatternDefinition>();
+        var modules = new List<ModuleDefinition>();
+        var environmentElements = new List<EnvironmentElementDefinition>();
+
+        try
+        {
+            civilization = new CivilizationDefinition(
+                catalog.Id,
+                catalog.DisplayName,
+                catalog.CivilizationType,
+                new[] { catalog.Id },
+                new[] { catalog.Id },
+                new[] { catalog.Id },
+                new[] { catalog.Id },
+                Array.Empty<string>());
+        }
+        catch (Exception exception) when (
+            exception is ArgumentException ||
+            exception is WreckContentDefinitionException)
+        {
+            AddIssue(issues, "CONTENT_001", exception.Message, catalog.Id);
+        }
+
+        if (catalog.Environment == null)
+        {
+            AddIssue(
+                issues,
+                "CONTENT_001",
+                "Content catalog has no environment definition.",
+                catalog.Id);
+        }
+        else
+        {
+            try
+            {
+                environment = catalog.Environment.ToRuntime();
+            }
+            catch (Exception exception) when (
+                exception is ArgumentException ||
+                exception is InvalidOperationException ||
+                exception is WreckContentDefinitionException)
+            {
+                AddIssue(
+                    issues,
+                    "CONTENT_004",
+                    exception.Message,
+                    catalog.Environment.Id);
+            }
+        }
+
+        LoadCatalogDefinitions(
+            catalog.Materials,
+            item => item.ToRuntime(),
+            item => item.Id,
+            materials,
+            issues,
+            "material");
+        LoadCatalogDefinitions(
+            catalog.StructuralElements,
+            item => item.ToRuntime(),
+            item => item.Id,
+            structuralElements,
+            issues,
+            "structural element");
+        LoadCatalogDefinitions(
+            catalog.Patterns,
+            item => item.ToRuntime(),
+            item => item.Id,
+            patterns,
+            issues,
+            "pattern");
+        LoadCatalogDefinitions(
+            catalog.Modules,
+            item => item.ToRuntime(),
+            item => item.Id,
+            modules,
+            issues,
+            "module");
+        LoadCatalogDefinitions(
+            catalog.EnvironmentElements,
+            item => item.ToRuntime(),
+            item => item.Id,
+            environmentElements,
+            issues,
+            "environment element");
+
+        foreach (StructuralElementDefinitionSO element in catalog.StructuralElements)
+        {
+            if (element != null && element.RuleTile == null)
+            {
+                AddIssue(
+                    issues,
+                    "CONTENT_008",
+                    "Structural element has no Rule Tile.",
+                    element.Id);
+            }
+        }
+
+        foreach (ModuleDefinitionSO module in catalog.Modules)
+        {
+            if (module != null && module.Prefab == null)
+            {
+                AddIssue(
+                    issues,
+                    "CONTENT_008",
+                    "Module definition has no prefab.",
+                    module.Id);
+            }
+            else if (module != null &&
+                     module.Prefab.GetComponentInChildren<Destructible>() == null)
+            {
+                AddIssue(
+                    issues,
+                    "CONTENT_008",
+                    "Module prefab has no Destructible component.",
+                    module.Id);
+            }
+        }
+
+        WreckContentValidationResult validation =
+            _validator.Validate(
+                civilization,
+                environment,
+                materials,
+                structuralElements,
+                patterns,
+                modules,
+                environmentElements,
+                allowEmptyModules: true);
+        var allIssues = new List<WreckContentValidationIssue>(issues);
+        allIssues.AddRange(validation.Issues);
+        var combinedValidation = new WreckContentValidationResult(allIssues);
+        if (!combinedValidation.IsValid)
+            return new WreckContentLoadResult(null, combinedValidation);
+
+        WreckContentSet contentSet = new(
+            civilization,
+            environment,
+            materials,
+            structuralElements,
+            patterns,
+            modules,
+            environmentElements);
+        return new WreckContentLoadResult(contentSet, combinedValidation);
+    }
+
+    private static void LoadCatalogDefinitions<TAsset, TDefinition>(
+        IReadOnlyList<TAsset> assets,
+        Func<TAsset, TDefinition> convert,
+        Func<TAsset, string> getId,
+        List<TDefinition> output,
+        List<WreckContentValidationIssue> issues,
+        string definitionName)
+        where TAsset : UnityEngine.Object
+        where TDefinition : class
+    {
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        if (assets == null)
+            return;
+
+        foreach (TAsset asset in assets)
+        {
+            if (asset == null)
+            {
+                AddIssue(
+                    issues,
+                    "CONTENT_003",
+                    "Content catalog contains a null " +
+                    definitionName + " reference.",
+                    null);
+                continue;
+            }
+
+            try
+            {
+                TDefinition definition = convert(asset);
+                string id = getId(asset);
+                if (!ids.Add(id))
+                {
+                    AddIssue(
+                        issues,
+                        "CONTENT_002",
+                        "Duplicate " + definitionName + " identifier.",
+                        id);
+                }
+                else
+                {
+                    output.Add(definition);
+                }
+            }
+            catch (Exception exception) when (
+                exception is ArgumentException ||
+                exception is InvalidOperationException ||
+                exception is WreckContentDefinitionException)
+            {
+                AddIssue(
+                    issues,
+                    "CONTENT_001",
+                    exception.Message,
+                    getId(asset));
+            }
+        }
+    }
+
     private static void LoadMaterialLibraries(
         IReadOnlyList<MaterialLibrarySO> libraries,
         List<MaterialDefinition> output,

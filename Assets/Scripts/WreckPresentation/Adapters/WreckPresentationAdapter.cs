@@ -32,7 +32,10 @@ public sealed class WreckPresentationAdapter
                     continue;
 
                 WreckVisualDefinition visual =
-                    _library.ResolveRequired("cell:" + cell.Type);
+                    _library.ResolveRequired(
+                        string.IsNullOrWhiteSpace(cell.StructuralElementId)
+                            ? "cell:" + cell.Type
+                            : "structural:" + cell.StructuralElementId);
                 cells.Add(new WreckPresentationCell(
                     position,
                     new WreckPresentationPoint(

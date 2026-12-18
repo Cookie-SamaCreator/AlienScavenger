@@ -71,9 +71,11 @@
     "cSpell.words": [
         "assemblables",
         "Behaviour",
+        "cinemachine",
         "Cinemachine",
         "EBCA",
         "euler",
+        "Fullscreen",
         "interactable",
         "Lerp",
         "loadout",
@@ -84,6 +86,7 @@
         "respawn",
         "rigidbody",
         "Rigidbody",
+        "Uncommanded",
         "Unrotated",
         "Xorshift"
     ]

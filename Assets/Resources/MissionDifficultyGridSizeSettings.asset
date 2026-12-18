@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d846e52965a48d19b77c664716cdf50, type: 3}
+  m_Name: MissionDifficultyGridSizeSettings
+  m_EditorClassIdentifier: Assembly-CSharp::MissionDifficultyGridSizeSettingsSO
+  easy:
+    minimumDimension: 10
+    maximumDimension: 15
+  normal:
+    minimumDimension: 16
+    maximumDimension: 25
+  hard:
+    minimumDimension: 26
+    maximumDimension: 50

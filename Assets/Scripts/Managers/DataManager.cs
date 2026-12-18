@@ -57,6 +57,7 @@ public class DataManager : Singleton<DataManager>
 
     [Header("Default Assets")]
     [SerializeField] private Sprite defaultMissionIcon;
+    [SerializeField] private Sprite defaultBackgroundWallpaper;
 
     [Header("Filters Asset")]
     [SerializeField] private Sprite defaultStructureIcon; // Use the default if the corresponding filter icon is null
@@ -66,10 +67,6 @@ public class DataManager : Singleton<DataManager>
     [SerializeField] private List<CivilizationFilterIconEntry> civilizationFilterIcons = new();
     [SerializeField] private List<EnvironmentFilterIconEntry> environmentFilterIcons = new();
     [SerializeField] private List<DifficultyFilterColorEntry> difficultyFilterColors = new();
-
-    //[SerializeField] private Sprite alienCivilizationIcon;
-    //[SerializeField] private Sprite humanCivilizationIcon;
-    //[SerializeField] private Sprite anyCivilizationIcon;
 
     private SaveData saveData;
     private bool hasLoaded;
@@ -88,6 +85,7 @@ public class DataManager : Singleton<DataManager>
     public List<MissionParameters> MissionParametersCatalog => missionParametersCatalog;
 
     public Sprite DefaultMissionIcon => defaultMissionIcon;
+    public Sprite DefaultBackgroundWallpaper => defaultBackgroundWallpaper;
 
     #endregion
 
@@ -568,7 +566,7 @@ public class DataManager : Singleton<DataManager>
             HasUnlockedProjectileData = true,
             HasResourceData = true,
             HasPayloadProfileSettings = true,
-            UsePayloadProfiles = true,
+            UsePayloadProfiles = false,
             payloadProfiles = new List<PayloadProfile>()
         };
 

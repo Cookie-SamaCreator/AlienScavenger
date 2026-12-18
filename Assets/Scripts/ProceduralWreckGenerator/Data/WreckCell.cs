@@ -14,6 +14,9 @@ public readonly struct WreckCell : IEquatable<WreckCell>
     /// <summary>Optional material identifier for an occupied cell.</summary>
     public string MaterialId { get; }
 
+    /// <summary>Optional structural element identifier used to resolve its Rule Tile.</summary>
+    public string StructuralElementId { get; }
+
     /// <summary>Current integrity in the range from zero to one.</summary>
     public float Integrity { get; }
 
@@ -43,7 +46,8 @@ public readonly struct WreckCell : IEquatable<WreckCell>
     public WreckCell(
         CellType type,
         string materialId,
-        float integrity = 1f)
+        float integrity = 1f,
+        string structuralElementId = null)
     {
         if (!Enum.IsDefined(typeof(CellType), type))
             throw new ArgumentOutOfRangeException(nameof(type));
@@ -62,6 +66,7 @@ public readonly struct WreckCell : IEquatable<WreckCell>
 
             Type = CellType.Empty;
             MaterialId = null;
+            StructuralElementId = null;
             Integrity = 0f;
             return;
         }
@@ -80,10 +85,16 @@ public readonly struct WreckCell : IEquatable<WreckCell>
                 nameof(integrity),
                 "Integrity must be between 0 and 1.");
         }
+        if (structuralElementId != null &&
+            string.IsNullOrWhiteSpace(structuralElementId))
+            throw new ArgumentException(
+                "Structural element ID cannot be empty when supplied.",
+                nameof(structuralElementId));
 
         Type = type;
         MaterialId = materialId;
         Integrity = integrity;
+        StructuralElementId = structuralElementId;
     }
 
     #endregion
@@ -93,13 +104,34 @@ public readonly struct WreckCell : IEquatable<WreckCell>
     /// <summary>Returns a copy with updated integrity.</summary>
     public readonly WreckCell WithIntegrity(float integrity)
     {
-        return new WreckCell(Type, MaterialId, integrity);
+        return new WreckCell(
+            Type,
+            MaterialId,
+            integrity,
+            StructuralElementId);
     }
 
     /// <summary>Returns a copy with a different material identifier.</summary>
     public readonly WreckCell WithMaterial(string materialId)
     {
-        return new WreckCell(Type, materialId, Integrity);
+        return new WreckCell(
+            Type,
+            materialId,
+            Integrity,
+            StructuralElementId);
+    }
+
+    public readonly WreckCell WithStructuralElement(string structuralElementId)
+    {
+        if (Type == CellType.Empty)
+            throw new InvalidOperationException(
+                "An empty cell cannot reference a structural element.");
+
+        return new WreckCell(
+            Type,
+            MaterialId,
+            Integrity,
+            structuralElementId);
     }
 
     #endregion
@@ -111,6 +143,7 @@ public readonly struct WreckCell : IEquatable<WreckCell>
     {
         return Type == other.Type &&
                MaterialId == other.MaterialId &&
+               StructuralElementId == other.StructuralElementId &&
                Integrity.Equals(other.Integrity);
     }
 
@@ -123,7 +156,11 @@ public readonly struct WreckCell : IEquatable<WreckCell>
     /// <summary>Returns a hash based on all cell value components.</summary>
     public override readonly int GetHashCode()
     {
-        return HashCode.Combine(Type, MaterialId, Integrity);
+        return HashCode.Combine(
+            Type,
+            MaterialId,
+            StructuralElementId,
+            Integrity);
     }
 
     /// <summary>Returns true when all cell value components are equal.</summary>
